@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { Analytics } from "@vercel/analytics/react";
 import styles from "./App.module.css";
 import { InputGridRenderer } from "./InputGridRenderer";
 
@@ -230,6 +231,7 @@ function App() {
                 </section>
             </main>
             <PwaUpdateToast />
+            <Analytics />
         </>
     );
 }
