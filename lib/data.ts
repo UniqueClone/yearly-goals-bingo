@@ -1,0 +1,55 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import type { Database } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+export type Game = Database["bingo"]["Tables"]["games"]["Row"];
+export type GamePlayer = Database["bingo"]["Tables"]["game_players"]["Row"];
+export type Profile = Database["bingo"]["Tables"]["profiles"]["Row"];
+export type Goal = Database["bingo"]["Tables"]["goals"]["Row"];
+export type GamePhase = Database["bingo"]["Enums"]["game_phase"];
+
+/**
+ * The signed-in user's profile, created on first call if needed.
+ * Redirects to sign-in when there is no valid session.
+ */
+export const requireProfile = cache(async (next?: string): Promise<Profile> => {
+    const supabase = await createClient();
+    const { data: claims } = await supabase.auth.getClaims();
+    if (!claims?.claims?.sub) {
+        redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
+    }
+    const { data, error } = await supabase.rpc("me");
+    if (error || !data) throw new Error(`Could not load profile: ${error?.message}`);
+    return data;
+});
+
+export interface GameSummary extends Game {
+    players: Array<GamePlayer & { profile: Pick<Profile, "display_name" | "avatar_path"> | null }>;
+}
+
+/** Games the user is in, newest season first. */
+export const myGames = cache(async (): Promise<GameSummary[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+        .from("games")
+        .select("*, players:game_players(*, profile:profiles(display_name, avatar_path))")
+        .order("season_year", { ascending: false })
+        .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data as GameSummary[];
+});
+
+/** One game with its players, or null if the user isn't a member. */
+export const getGame = cache(async (gameId: string): Promise<GameSummary | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+        .from("games")
+        .select("*, players:game_players(*, profile:profiles(display_name, avatar_path))")
+        .eq("id", gameId)
+        .order("joined_at", { referencedTable: "game_players", ascending: true })
+        .maybeSingle();
+    if (error && error.code !== "22P02") throw new Error(error.message); // 22P02: malformed uuid
+    return (data as GameSummary | null) ?? null;
+});

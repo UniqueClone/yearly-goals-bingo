@@ -1,26 +1,188 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Components use these through the Tailwind theme below
+ * (bg-surface, text-ink, rounded-card, ...), never raw colours.
+ * Light is the default; dark follows the system unless data-theme is set.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #efeee8;
+  --ink: #1c1b1a;
+  --ink-muted: #5f5d57;
+  --border: #dddad2;
+  --primary: #0f6b55;
+  --primary-hover: #0b5a47;
+  --primary-ink: #ffffff;
+  --accent: #82dfc0;
+  --accent-ink: #0b3b2f;
+  --cell-done: #c9f1e2;
+  --cell-done-ink: #0b3b2f;
+  --cell-pending: #fde7b0;
+  --cell-pending-ink: #4a3608;
+  --cell-win: #ffd166;
+  --cell-win-ink: #3d2c00;
+  --danger: #b42318;
+  --danger-ink: #ffffff;
+  --focus: #2563eb;
+  --overlay: rgb(20 20 18 / 0.45);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* Dark tokens appear twice: system preference, and an explicit data-theme. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #121413;
+    --surface: #1b1e1d;
+    --surface-2: #242827;
+    --ink: #f0efe9;
+    --ink-muted: #a8a69f;
+    --border: #333836;
+    --primary: #5fd4ac;
+    --primary-hover: #7fe0bf;
+    --primary-ink: #062b21;
+    --accent: #82dfc0;
+    --accent-ink: #062b21;
+    --cell-done: #1f4d3f;
+    --cell-done-ink: #e3fbf2;
+    --cell-pending: #4a3b12;
+    --cell-pending-ink: #fdeec8;
+    --cell-win: #e0b43a;
+    --cell-win-ink: #241a00;
+    --danger: #f97066;
+    --danger-ink: #2b0603;
+    --focus: #7cb2ff;
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
   }
 }
 
+:root[data-theme="dark"] {
+  --bg: #121413;
+  --surface: #1b1e1d;
+  --surface-2: #242827;
+  --ink: #f0efe9;
+  --ink-muted: #a8a69f;
+  --border: #333836;
+  --primary: #5fd4ac;
+  --primary-hover: #7fe0bf;
+  --primary-ink: #062b21;
+  --accent: #82dfc0;
+  --accent-ink: #062b21;
+  --cell-done: #1f4d3f;
+  --cell-done-ink: #e3fbf2;
+  --cell-pending: #4a3b12;
+  --cell-pending-ink: #fdeec8;
+  --cell-win: #e0b43a;
+  --cell-win-ink: #241a00;
+  --danger: #f97066;
+  --danger-ink: #2b0603;
+  --focus: #7cb2ff;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-cell-done: var(--cell-done);
+  --color-cell-done-ink: var(--cell-done-ink);
+  --color-cell-pending: var(--cell-pending);
+  --color-cell-pending-ink: var(--cell-pending-ink);
+  --color-cell-win: var(--cell-win);
+  --color-cell-win-ink: var(--cell-win-ink);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --shadow-card: var(--shadow);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.625rem;
+
+  --animate-pop: pop var(--dur-base) var(--ease-out);
+  --animate-fade-in: fade-in var(--dur-base) var(--ease-out);
+  --animate-slide-up: slide-up var(--dur-slow) var(--ease-out);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
