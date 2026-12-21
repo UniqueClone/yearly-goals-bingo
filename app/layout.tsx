@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
 import { ServiceWorker } from "@/components/service-worker";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <body className="flex min-h-full flex-col">
                 <ToastProvider>{children}</ToastProvider>
                 <ServiceWorker />
+                <Analytics />
             </body>
         </html>
     );
