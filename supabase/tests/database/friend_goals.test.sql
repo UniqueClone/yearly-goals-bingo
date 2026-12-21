@@ -1,7 +1,7 @@
 -- Milestone 2, part 1: friend goals. Proposing, voting, read rules, resolving.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(49);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -166,24 +166,84 @@ select is((select title from bingo.goals where game_id = tests.id('game') and ow
   and kind = 'friend'), 'Friend goal (placeholder)', 'a player with no suggestion gets a placeholder');
 
 -- ---------------------------------------------------------------------------
--- Ties: only top-voted suggestions can win, and each of them sometimes does
+-- Ties: the player picks, from the top-voted suggestions only
 -- ---------------------------------------------------------------------------
-create function tests.resolve_tie(p_runs int) returns text[] language plpgsql as $$
+select tests.claims('alice');
+select tests.save('tie', bingo.create_game('Ties', 2027));
+select set_config('tests.tie_code', (select invite_code from bingo.games where id = tests.id('tie')), false);
+select tests.claims(u), bingo.join_game(current_setting('tests.tie_code')) from unnest(array['bob']) u;
+select tests.claims(u), bingo.join_game(current_setting('tests.tie_code')) from unnest(array['carol']) u;
+select tests.claims(u), bingo.join_game(current_setting('tests.tie_code')) from unnest(array['dave']) u;
+select tests.claims('alice');
+select bingo.advance_phase(tests.id('tie'));
+select bingo.advance_phase(tests.id('tie'), true);
+select tests.claims('bob');
+select tests.save('t_bob', bingo.propose_friend_goal(tests.id('tie'), tests.id('alice'), 'Bob idea'));
+select tests.claims('carol');
+select tests.save('t_carol', bingo.propose_friend_goal(tests.id('tie'), tests.id('alice'), 'Carol idea'));
+select bingo.propose_friend_goal(tests.id('tie'), tests.id('bob'), 'Only idea');
+select tests.claims('dave');
+select tests.save('t_dave', bingo.propose_friend_goal(tests.id('tie'), tests.id('alice'), 'Dave idea'));
+select tests.claims('alice');
+select bingo.open_friend_voting(tests.id('tie'), true);
+select tests.claims('bob');
+select bingo.vote_friend_goal(tests.id('tie'), tests.id('t_bob'));
+select tests.claims('carol');
+select bingo.vote_friend_goal(tests.id('tie'), tests.id('t_carol'));
+
+select tests.claims('alice');
+set local role authenticated;
+select is_empty($$ select * from bingo.my_tied_suggestions(tests.id('tie')) $$, 'nothing to pick while voting is open');
+select throws_ok($$ select bingo.pick_friend_goal(tests.id('tie'), tests.id('t_bob')) $$,
+  'P0001', 'wrong_phase', 'cannot pick while voting is open');
+select is(bingo.advance_phase(tests.id('tie'), true)::text, 'friend_goals', 'a tie holds the phase');
+select results_eq($$ select title from bingo.my_tied_suggestions(tests.id('tie')) order by title $$,
+  $$ values ('Bob idea'), ('Carol idea') $$, 'alice sees only her tied suggestions');
+select is_empty($$ select * from bingo.friend_goal_proposals where target_id = tests.id('alice') $$,
+  'the rest stay hidden from her');
+select results_eq($$ select user_id from bingo.friend_goal_progress(tests.id('tie')) where needs_pick $$,
+  $$ values (tests.id('alice')) $$, 'only alice has a pick to make');
+select throws_ok($$ select bingo.advance_phase(tests.id('tie')) $$,
+  'P0001', 'not_allowed', 'cannot move on before alice picks');
+select throws_ok($$ select bingo.pick_friend_goal(tests.id('tie'), tests.id('t_dave')) $$,
+  'P0001', 'not_allowed', 'cannot pick a suggestion that lost the vote');
+reset role;
+
+select tests.claims('bob');
+set local role authenticated;
+select throws_ok($$ select bingo.vote_friend_goal(tests.id('tie'), tests.id('t_carol')) $$,
+  'P0001', 'wrong_phase', 'cannot vote after voting closes');
+select is_empty($$ select * from bingo.my_tied_suggestions(tests.id('tie')) $$, 'bob has no tie to settle');
+select throws_ok($$ select bingo.pick_friend_goal(tests.id('tie'), tests.id('t_bob')) $$,
+  'P0001', 'not_allowed', 'bob cannot pick for alice');
+reset role;
+
+-- Forcing past a tie settles it at random, between the top suggestions only.
+create function tests.break_tie(p_runs int) returns text[] language plpgsql as $$
 declare
   v_game bingo.games;
   v_seen text[] := '{}';
 begin
-  select * into v_game from bingo.games where id = tests.id('game');
+  select * into v_game from bingo.games where id = tests.id('tie');
   for i in 1..p_runs loop
-    delete from bingo.goals where game_id = v_game.id and kind = 'friend';
-    perform bingo.resolve_friend_goals(v_game);
+    perform bingo.resolve_friend_goals(v_game, true);
     v_seen := v_seen || (select title from bingo.goals
       where game_id = v_game.id and owner_id = tests.id('alice') and kind = 'friend');
+    delete from bingo.goals where game_id = v_game.id and owner_id = tests.id('alice') and kind = 'friend';
   end loop;
   return (select array_agg(distinct t order by t) from unnest(v_seen) t);
 end $$;
-update bingo.friend_goal_votes set proposal_id = tests.id('bob_for_alice') where voter_id = tests.id('bob');
-select is(tests.resolve_tie(60), array['Learn the ukulele', 'Run a 10k'], 'ties are broken at random');
+select is(tests.break_tie(60), array['Bob idea', 'Carol idea'], 'a forced tie is broken at random');
+
+select tests.claims('alice');
+set local role authenticated;
+select lives_ok($$ select bingo.pick_friend_goal(tests.id('tie'), tests.id('t_carol')) $$, 'alice picks');
+select throws_ok($$ select bingo.pick_friend_goal(tests.id('tie'), tests.id('t_bob')) $$,
+  'P0001', 'not_allowed', 'a pick is final');
+select is(bingo.advance_phase(tests.id('tie'))::text, 'review', 'the game moves on once ties are settled');
+reset role;
+select is((select title from bingo.goals where game_id = tests.id('tie') and owner_id = tests.id('alice')
+  and kind = 'friend'), 'Carol idea', 'her pick becomes her friend goal');
 
 select * from finish();
 rollback;

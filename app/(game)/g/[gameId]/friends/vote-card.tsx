@@ -12,6 +12,8 @@ interface Option {
     title: string;
     details: string | null;
     mine: boolean;
+    /** Votes from everyone except the viewer. */
+    otherVotes: number;
 }
 
 function OptionText({ option }: { option: Option }) {
@@ -22,6 +24,14 @@ function OptionText({ option }: { option: Option }) {
                 {option.mine && <span className="text-sm text-ink-muted"> (yours)</span>}
             </span>
             {option.details && <span className="text-sm break-words whitespace-pre-line text-ink-muted">{option.details}</span>}
+        </span>
+    );
+}
+
+function VoteCount({ count }: { count: number }) {
+    return (
+        <span className="shrink-0 text-sm font-medium text-ink-muted">
+            {count} {count === 1 ? "vote" : "votes"}
         </span>
     );
 }
@@ -86,6 +96,7 @@ export function VoteCard({
                                 className="mt-0.5 size-5 shrink-0 accent-(--primary)"
                             />
                             <OptionText option={option} />
+                            <VoteCount count={option.otherVotes + Number(vote === option.id)} />
                         </label>
                     ))}
             </fieldset>

@@ -22,6 +22,9 @@ export function nextAction(game: GameSummary, userId: string): NextAction {
                 ? { label: "Goals submitted. You can still edit them", href: `${hub}/goals`, urgent: false }
                 : { label: "Write your goals", href: `${hub}/goals`, urgent: true };
         case "friend_goals":
+            if (game.friend_voting_closed_at) {
+                return { label: "Voting's closed. Check if you have a tie to settle", href: `${hub}/friends`, urgent: true };
+            }
             return {
                 label: game.friend_voting_opened_at ? "Vote on friend goals" : "Suggest goals for your friends",
                 href: `${hub}/friends`,

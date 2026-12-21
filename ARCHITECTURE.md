@@ -147,8 +147,9 @@ stateDiagram-v2
     finished --> [*]
 ```
 
-Built so far: lobby → writing → friend_goals → review. `friend_goals` has two
-steps, suggesting then voting, split by `games.friend_voting_opened_at`. Later transitions are
+Built so far: lobby → writing → friend_goals → review. `friend_goals` has up
+to three steps: suggesting, voting (`games.friend_voting_opened_at`) and, if
+there are ties, picking (`games.friend_voting_closed_at`). Later transitions are
 added by the Milestone 2–4 migrations.
 
 ## Security model
@@ -205,7 +206,7 @@ Invite flow: `/join/CODE` → "Sign in to join" → sign-in with
 
 ## Randomness and the TypeScript mirror
 
-All randomness that matters (board layout, friend-goal tie breaks, invite
+All randomness that matters (board layout, friend-goal ties the host forces past, invite
 codes) runs in Postgres with `gen_random_bytes` via `bingo.random_int()`,
 which uses rejection sampling, so there is no modulo bias. `lib/game/`
 holds the same algorithms in TypeScript for previews and tests:

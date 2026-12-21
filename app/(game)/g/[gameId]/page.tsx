@@ -25,8 +25,9 @@ function phaseIntro(game: GameSummary): string {
         case "writing":
             return `Everyone writes ${goals} goals in private. Nobody sees them until review.`;
         case "friend_goals":
+            if (game.friend_voting_closed_at) return "Voting has closed. Anyone with a tie picks their own winner before review opens.";
             return game.friend_voting_opened_at
-                ? "Vote for the best suggestion for each friend. Ties are settled at random."
+                ? "Vote for the best suggestion for each friend. If it's a tie, they pick for themselves."
                 : "Suggest a goal for each friend. Once everyone has a suggestion, the host opens voting.";
         case "review":
             return "Everyone's goals are visible. Flag any that look too easy.";
@@ -72,12 +73,22 @@ function advanceControl(game: GameSummary, progress: FriendGoalProgress[]) {
                     forceWarning: `${without} They'll get a placeholder friend goal.`,
                 };
             }
+            if (game.friend_voting_closed_at) {
+                const picking = progress.filter((p) => p.needs_pick).length;
+                const waiting = `${picking} ${picking === 1 ? "player still has" : "players still have"} to pick from a tie.`;
+                return {
+                    label: "Move on to review",
+                    ready: picking === 0,
+                    criteria: picking > 0 ? waiting : "All the friend goals are settled.",
+                    forceWarning: `${waiting} Moving on settles it at random.`,
+                };
+            }
             const voting = progress.filter((p) => p.votes_cast < p.votes_needed).length;
             const waiting = `${voting} ${voting === 1 ? "player still has" : "players still have"} votes to cast.`;
             return {
-                label: "Move on to review",
+                label: "Close voting",
                 ready: voting === 0 && uncovered === 0,
-                criteria: voting > 0 ? waiting : uncovered > 0 ? without : "All the votes are in.",
+                criteria: voting > 0 ? waiting : uncovered > 0 ? without : "All the votes are in. Anyone with a tie picks their own winner next.",
                 forceWarning: [
                     voting > 0 && `${waiting} The votes so far will decide.`,
                     uncovered > 0 && `${without} They'll get a placeholder friend goal.`,
@@ -92,8 +103,21 @@ function advanceControl(game: GameSummary, progress: FriendGoalProgress[]) {
 }
 
 /** How far a player is through suggesting or voting. */
-function FriendStatus({ progress, friends, voting }: { progress?: FriendGoalProgress; friends: number; voting: boolean }) {
+function FriendStatus({
+    progress,
+    friends,
+    voting,
+    closed,
+}: {
+    progress?: FriendGoalProgress;
+    friends: number;
+    voting: boolean;
+    closed: boolean;
+}) {
     if (!progress) return null;
+    if (closed) {
+        return progress.needs_pick ? <span className="text-sm text-ink-muted">Picking…</span> : <Badge tone="accent">✓ Settled</Badge>;
+    }
     const [count, total] = voting ? [progress.votes_cast, progress.votes_needed] : [progress.suggested, friends];
     if (count >= total) return <Badge tone="accent">✓ {voting ? "Voted" : "Suggested"}</Badge>;
     return (
@@ -112,6 +136,8 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
 
     const progress = game.phase === "friend_goals" ? await getFriendGoalProgress(game.id) : [];
     const progressOf = new Map(progress.map((p) => [p.user_id, p]));
+    // During picking, only players with a tie have anything to do.
+    const canAct = !game.friend_voting_closed_at || progressOf.get(profile.id)?.needs_pick;
     const isHost = game.host_id === profile.id;
     const action = nextAction(game, profile.id);
     const deadline = currentDeadline(game);
@@ -120,7 +146,7 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
 
     return (
         <>
-            <LiveRefresh gameId={game.id} />
+            <LiveRefresh gameId={game.id} votes={game.phase === "friend_goals"} />
             <AppHeader title={game.name} back={{ href: "/", label: "Back to your games" }} />
             <Page>
                 {joined === "1" && (
@@ -145,9 +171,9 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                             {action.urgent ? "Write your goals" : "Edit your goals"}
                         </Link>
                     )}
-                    {game.phase === "friend_goals" && (
+                    {game.phase === "friend_goals" && canAct && (
                         <Link href={action.href} className={buttonClasses({ block: true, size: "lg" })}>
-                            {action.label}
+                            {game.friend_voting_closed_at ? "Pick your friend goal" : action.label}
                         </Link>
                     )}
                     {["review", "active", "finished"].includes(game.phase) && (
@@ -217,6 +243,7 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                                             progress={progressOf.get(p.user_id)}
                                             friends={game.players.length - 1}
                                             voting={Boolean(game.friend_voting_opened_at)}
+                                            closed={Boolean(game.friend_voting_closed_at)}
                                         />
                                     )}
                                 </li>

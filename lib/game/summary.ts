@@ -59,7 +59,7 @@ export function describeRules(rules: RuleSummaryInput): RuleLine[] {
             key: "friend",
             icon: "🤝",
             text: rules.friendGoalHidden
-                ? "Your friends write 1 more goal for you. It stays secret until the boards are revealed."
+                ? "Your friends write 1 more goal for you. It stays secret until the boards are revealed, unless there's a tie and you pick."
                 : "Your friends write 1 more goal for you, and you'll see it before the boards are revealed.",
         });
     }

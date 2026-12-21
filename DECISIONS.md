@@ -12,6 +12,8 @@ Newest first within each section.
 
 | Date | Topic | Decision |
 | --- | --- | --- |
+| 2026-12-22 | Friend goal ties | The player the goal is for picks between the tied suggestions, before review opens (`games.friend_voting_closed_at`). It's the one time they see suggestions for themselves, even with secret friend goals. If the host forces past it, the tie is settled at random. Replaces the random tie-break. |
+| 2026-12-22 | Vote counts | Shown live on the voting screen, except votes about yourself. |
 | 2026-12-21 | Voting for your own suggestion | Allowed; with two or three players a vote would often be impossible otherwise. The voting screen doesn't say who suggested what. |
 | 2026-12-21 | When a vote is needed | Only for friends with two or more suggestions; a lone suggestion wins outright. |
 | 2026-12-21 | Moving on from friend goals | Opening voting needs a suggestion for everyone; review needs every vote in. The host can force both. Players with no suggestion get "Friend goal (placeholder)". |

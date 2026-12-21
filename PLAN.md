@@ -58,9 +58,9 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 
 ## Milestone 2 — Setup phases (27 and 29 Dec)
 
-- [x] Friend goals: propose, open voting, vote, `resolve_friend_goals` with random tie-break
+- [x] Friend goals: propose, open voting, vote, live vote counts, and the player picks if there's a tie
 - [x] RLS: target never sees proposals for themselves
-- [ ] Friend goals migration pushed to the hosted project (before the app is deployed)
+- [ ] Friend goals migrations (both) pushed to the hosted project (before the app is deployed)
 - [ ] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
 - [ ] Remaining `advance_phase` exit criteria and force-advance with placeholder goals
 - [ ] pgTAP for each read rule and phase guard, written alongside each RPC
