@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Database } from "@/lib/supabase/database.types";
+import { afterSignIn } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 export type Game = Database["bingo"]["Tables"]["games"]["Row"];
@@ -14,7 +15,7 @@ export type GamePhase = Database["bingo"]["Enums"]["game_phase"];
  * The signed-in user's profile, created on first call if needed.
  * Redirects to sign-in when there is no valid session.
  */
-export const requireProfile = cache(async (next?: string): Promise<Profile> => {
+export const loadProfile = cache(async (next?: string): Promise<Profile> => {
     const supabase = await createClient();
     const { data: claims } = await supabase.auth.getClaims();
     if (!claims?.claims?.sub) {
@@ -23,6 +24,17 @@ export const requireProfile = cache(async (next?: string): Promise<Profile> => {
     const { data, error } = await supabase.rpc("me");
     if (error || !data) throw new Error(`Could not load profile: ${error?.message}`);
     return data;
+});
+
+/**
+ * Like loadProfile, but also sends users who haven't chosen a display name
+ * yet to the name prompt first.
+ */
+export const requireProfile = cache(async (next?: string): Promise<Profile> => {
+    const profile = await loadProfile(next);
+    const target = afterSignIn(profile, next ?? "/");
+    if (target !== (next ?? "/")) redirect(target);
+    return profile;
 });
 
 export interface GameSummary extends Game {

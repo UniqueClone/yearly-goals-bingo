@@ -5,3 +5,12 @@ export function safeNext(next: string | null | undefined, fallback = "/"): strin
     }
     return next;
 }
+
+/**
+ * Where to go once signed in: the name prompt for users who haven't chosen a
+ * display name yet, otherwise `next`.
+ */
+export function afterSignIn(profile: { name_set_at: string | null } | null, next: string): string {
+    if (profile && !profile.name_set_at) return `/welcome?next=${encodeURIComponent(next)}`;
+    return next;
+}

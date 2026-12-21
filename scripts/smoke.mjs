@@ -142,5 +142,20 @@ check("invite page shows the game and host", joinPage.html.includes("Lobby crew"
 const joined = await newbie.db.rpc("join_game", { p_code: lobby.invite_code.toLowerCase() });
 check("new user joins by invite code", joined.data === lobby.id, JSON.stringify(joined.error));
 
+// --- New users are asked their name ----------------------------------------
+const gameAsNewbie = await page(`/g/${lobby.id}`, newbie.cookie);
+check(
+    "new user is sent to the name prompt with next",
+    gameAsNewbie.status === 307 && gameAsNewbie.location?.includes(`/welcome?next=${encodeURIComponent(`/g/${lobby.id}`)}`),
+    `${gameAsNewbie.status} ${gameAsNewbie.location}`,
+);
+check("name prompt renders", (await page("/welcome", newbie.cookie)).html.includes("What should your friends call you?"));
+const named = await newbie.db.rpc("update_profile", { p_display_name: "Newbie" });
+check("saving a name marks it as chosen", Boolean(named.data?.name_set_at), JSON.stringify(named.error));
+const gameNamed = await page(`/g/${lobby.id}`, newbie.cookie);
+check("named user reaches the game", gameNamed.status === 200, String(gameNamed.status));
+const welcomeAgain = await page(`/welcome?next=${encodeURIComponent(`/g/${lobby.id}`)}`, newbie.cookie);
+check("name prompt skips to next once named", welcomeAgain.status === 307 && welcomeAgain.location?.endsWith(`/g/${lobby.id}`), `${welcomeAgain.status} ${welcomeAgain.location}`);
+
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll smoke checks passed");
 process.exit(failures ? 1 : 0);

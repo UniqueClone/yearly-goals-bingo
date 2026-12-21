@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
+import { afterSignIn } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -53,8 +54,8 @@ export function SignInForm({ next, expired }: { next: string; expired: boolean }
             setError("That code didn't work. Check it, or request a new one.");
             return;
         }
-        await supabase.rpc("me");
-        router.replace(next);
+        const { data: profile } = await supabase.rpc("me");
+        router.replace(afterSignIn(profile, next));
         router.refresh();
     }
 

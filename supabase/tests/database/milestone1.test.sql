@@ -1,7 +1,7 @@
 -- Milestone 1: profiles, games, joining, read rules, writing goals, early phases.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(44);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -51,6 +51,24 @@ select is((select display_name from bingo.profiles where id = tests.id('bob')), 
   'profile is created on sign-up with the display name');
 select is((select plan::text from bingo.entitlements where user_id = tests.id('bob') and season_year = 2027),
   'host_pass', 'everyone gets the 2027 launch Host Pass');
+select isnt((select name_set_at from bingo.profiles where id = tests.id('bob')), null,
+  'a name from sign-up metadata counts as chosen');
+
+-- Email-only sign-up: placeholder name from the email, still to be chosen.
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'eve.smith@example.test', '{}', now(), now())
+returning tests.save('eve', id);
+select is((select display_name from bingo.profiles where id = tests.id('eve')), 'eve.smith',
+  'email-only sign-up gets the email prefix as a placeholder name');
+select is((select name_set_at from bingo.profiles where id = tests.id('eve')), null,
+  'email-only sign-up has not chosen a name yet');
+select tests.claims('eve');
+set local role authenticated;
+select bingo.update_profile('Eve');
+reset role;
+select isnt((select name_set_at from bingo.profiles where id = tests.id('eve')), null,
+  'saving a name marks it as chosen');
 
 -- ---------------------------------------------------------------------------
 -- Create and join: bob plays in two games at once
