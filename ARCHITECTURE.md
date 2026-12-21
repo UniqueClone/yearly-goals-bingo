@@ -261,6 +261,7 @@ Milestone 5.
 | Supabase | `pnpm db:start` (Docker), Studio :54323, Mailpit :54324 | Shared hosted project, schema `bingo` |
 | Env vars | `.env.local` (see `.env.example`) | Vercel project settings |
 | Schema changes | `supabase migration new`, `pnpm db:reset` | `supabase db push` to the linked project |
+| Email sending | Mailpit (catches everything, :54324) | Resend via custom SMTP in Supabase Auth |
 | Email templates | `supabase/templates/` via `config.jsonc` | Paste into the dashboard (Auth → Emails) |
 
 Only two env vars reach the app: `NEXT_PUBLIC_SUPABASE_URL` and

@@ -48,6 +48,7 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [x] `advance_phase` (lobby → writing → friend_goals/review), force with placeholders
 - [x] End-to-end smoke test (`pnpm smoke`) and phone screenshots (`node scripts/screens.mjs`)
 - [ ] Hosted Supabase project linked, migrations pushed, email templates set
+- [ ] Resend: verify a sending domain, set it as custom SMTP in Supabase, raise the auth email rate limit
 - [ ] Vercel env vars set and first deploy
 - [ ] Host can edit game settings in the lobby (RPC exists: `update_game`; no screen yet)
 - [ ] Goal details field in the Write goals screen (saved by the RPC, not editable yet)

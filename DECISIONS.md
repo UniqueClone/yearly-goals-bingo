@@ -41,4 +41,5 @@ Newest first within each section.
 | 2026-12-21 | Service worker | Hand-written `public/sw.js` (offline page + cached static assets) instead of Serwist: the spec only asks for an offline shell, it avoids a build plugin, and push handlers go in the same file in Milestone 5. |
 | 2026-12-21 | Reordering goals | Up/down buttons rather than drag and drop: accessible, and reliable on phones. |
 | 2026-12-21 | Writes from the client | Interactive screens call RPCs directly with the browser client (RLS and RPC checks still apply); no server actions so far. |
+| 2026-12-21 | Auth email | Resend as custom SMTP for the hosted project (Supabase's built-in sender allows about 2 emails an hour). Needs a domain verified in Resend; `vercel.app` addresses can't be verified. Local development keeps using Mailpit. |
 | 2026-12-21 | Counted goals ("do X N times") | Out of scope for v1, as the spec says. A nullable `target_count` on `goals` can add it later. |
