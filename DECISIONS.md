@@ -5,8 +5,6 @@ Newest first within each section.
 
 ## Open (not yet decided)
 
-- **Supabase project: chosen, not yet linked.** The user has the project
-  (21 Dec 2026); linking, pushing migrations and Vercel env vars are next.
 - **Google sign-in.** Not set up yet; magic link only for now. The auth code
   keeps a provider list so Google can be switched on without UI rework.
 
@@ -14,6 +12,7 @@ Newest first within each section.
 
 | Date | Topic | Decision |
 | --- | --- | --- |
+| 2026-12-21 | Hosted setup | Hosted Supabase project set up, Resend linked to it as auth SMTP, Vercel env vars set. Resend isn't used by the app itself yet. |
 | 2026-12-21 | Reveal date | Boards reveal on 1 Jan 2027. Schedule in `PLAN.md` works back from this. |
 | 2026-12-21 | Branch | Old PDF site is retired; work happens directly on `main`. |
 | 2026-12-21 | App name and domain | "Goals Bingo" at goals-bingo.vercel.app for v1. |

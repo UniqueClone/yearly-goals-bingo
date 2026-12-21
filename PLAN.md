@@ -18,7 +18,8 @@ phases are still being built.
 | 31 Dec | Reveal, board, mark done, leaderboard | Reveal on 1 Jan |
 | January | Rest of Milestone 4, then Milestone 5 | Playing |
 
-Critical path: choosing the Supabase project by 23 Dec. If dates slip, the
+Hosted Supabase, Resend (auth email) and Vercel env vars are in place as of
+21 Dec 2026, so the critical path is now the 27 Dec friend goals phase. If dates slip, the
 host can force-advance, and each setup phase can shrink to one or two days.
 
 Cut first if short on time: polish on the reveal animation, the confirmation
@@ -47,9 +48,11 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [x] Write goals: `save_goals`, `submit_goals`, autosave, reorder, counter, submitted count on hub
 - [x] `advance_phase` (lobby → writing → friend_goals/review), force with placeholders
 - [x] End-to-end smoke test (`pnpm smoke`) and phone screenshots (`node scripts/screens.mjs`)
-- [ ] Hosted Supabase project linked, migrations pushed, email templates set
-- [ ] Resend: verify a sending domain, set it as custom SMTP in Supabase, raise the auth email rate limit
-- [ ] Vercel env vars set and first deploy
+- [x] Name prompt for new users after sign-up (`/welcome`)
+- [x] Hosted Supabase project set up
+- [x] Resend linked to Supabase as custom SMTP for auth email (not used anywhere else yet)
+- [x] Vercel env vars set
+- [ ] First production deploy checked end to end (sign up, join, write goals)
 - [ ] Host can edit game settings in the lobby (RPC exists: `update_game`; no screen yet)
 - [ ] Goal details field in the Write goals screen (saved by the RPC, not editable yet)
 
