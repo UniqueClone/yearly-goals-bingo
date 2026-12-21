@@ -21,6 +21,13 @@ Newest first within each section.
 
 | Date | Topic | Decision |
 | --- | --- | --- |
+| 2026-12-22 | Flagging friend goals | Not allowed: the group already chose them, and the owner may not be able to see them. |
+| 2026-12-22 | Missing friend goals | Anyone except the player it's for can write one during review; the first one written is used. The activity event has no actor, so the author isn't given away. |
+| 2026-12-22 | Placeholders | Marked by `goals.is_placeholder`, because real goals from players who never submitted are also `draft`. They count as needing replacement and can't be flagged. |
+| 2026-12-22 | Flag threshold | A majority of the other players (3 of 5), or the fixed number capped at the number of other players so it can always be reached. |
+| 2026-12-22 | Taking back a flag | Allowed. If the count drops below the threshold before the goal is replaced, the goal stays. |
+| 2026-12-22 | Who flagged a goal | Shown to everyone on the review screen, with any note. |
+| 2026-12-22 | Forcing past review | Flagged goals and placeholders stay on the card as they are. |
 | 2026-12-22 | Friend goal ties | The player the goal is for picks between the tied suggestions, before review opens (`games.friend_voting_closed_at`). It's the one time they see suggestions for themselves, even with secret friend goals. If the host forces past it, the tie is settled at random. Replaces the random tie-break. |
 | 2026-12-22 | Vote counts | Shown live on the voting screen, except votes about yourself. |
 | 2026-12-21 | Voting for your own suggestion | Allowed; with two or three players a vote would often be impossible otherwise. The voting screen doesn't say who suggested what. |

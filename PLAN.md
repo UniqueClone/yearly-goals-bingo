@@ -20,8 +20,8 @@ phases are still being built.
 | February | Milestone 6: check-ins | Playing, with regular check-ins |
 
 Hosted Supabase, Resend (auth email) and Vercel env vars are in place as of
-21 Dec 2026, and friend goals is built and its migrations are live, so the critical path is
-now review by 29 Dec, then reveal and board by 31 Dec. If dates slip, the
+21 Dec 2026, and friend goals is built and its migrations are live. Review is built but not
+yet pushed or deployed (due 29 Dec), so the critical path is now reveal and board by 31 Dec. If dates slip, the
 host can force-advance, and each setup phase can shrink to one or two days.
 
 Cut first if short on time: polish on the reveal animation, the confirmation
@@ -63,14 +63,16 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [x] Friend goals: propose, open voting, vote, live vote counts, and the player picks if there's a tie
 - [x] RLS: target never sees proposals for themselves
 - [x] Friend goals migrations pushed to the hosted project (22 Dec)
-- [ ] Review screen and hub controls (next up, due 29 Dec); `advance_phase` stops at review until then
-- [ ] Players can replace their own placeholder goals during review (placeholders have status `draft`, but so do real goals from players who never submitted); the force-advance dialog already promises this
-- [ ] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
-- [ ] Remaining `advance_phase` exit criteria and force-advance with placeholder goals
-- [ ] pgTAP for each read rule and phase guard, written alongside each RPC
+- [x] Review screen and hub controls
+- [x] Players can replace their own placeholder goals during review (marked by `goals.is_placeholder`); friends write a missing friend goal
+- [x] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
+- [x] `advance_phase` checks that nothing needs replacing before leaving review; the host can force past it
+- [x] pgTAP for each read rule and phase guard, written alongside each RPC
+- [ ] Review migration (`20261222100000_bingo_review.sql`) pushed to the hosted project, before the app is deployed
 
 ## Milestone 3 — Reveal and board (31 Dec)
 
+- [ ] Finish review → active: `advance_phase` runs the exit check, then stops with "not available yet" until it can call `reveal_boards()`; enable the hub's Reveal button, with forcing
 - [ ] `reveal_boards()`: shuffle with `gen_random_bytes`, free square per settings, idempotent
 - [ ] Reveal animation (plays once per player), my board, others' boards
 - [ ] Layout and line tests for 3x3, 4x4 and 5x5

@@ -8,9 +8,17 @@ import { LiveRefresh } from "@/components/game/live-refresh";
 import { RulesCard } from "@/components/game/rules-card";
 import { canEditSettings, currentDeadline, nextAction } from "@/components/game/next-action";
 import { Avatar, Badge, buttonClasses, Card, Stepper } from "@/components/ui";
-import { getFriendGoalProgress, getGame, requireProfile, type FriendGoalProgress, type GameSummary } from "@/lib/data";
+import {
+    getFriendGoalProgress,
+    getGame,
+    getReviewProgress,
+    requireProfile,
+    type FriendGoalProgress,
+    type GameSummary,
+    type ReviewProgress,
+} from "@/lib/data";
 import { formatDateTime, relativeDeadline } from "@/lib/format";
-import { ownGoalCount, PHASE_TITLES, phasesFor, rulesFromGame } from "@/lib/game";
+import { flagsToReplace, ownGoalCount, PHASE_TITLES, phasesFor, rulesFromGame } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/g/[gameId]">): Promise<Metadata> {
     const game = await getGame((await params).gameId);
@@ -29,8 +37,10 @@ function phaseIntro(game: GameSummary): string {
             return game.friend_voting_opened_at
                 ? "Vote for the best suggestion for each friend. If it's a tie, they pick for themselves."
                 : "Suggest a goal for each friend. Once everyone has a suggestion, the host opens voting.";
-        case "review":
-            return "Everyone's goals are visible. Flag any that look too easy.";
+        case "review": {
+            const needed = flagsToReplace(game.challenge_threshold, game.players.length);
+            return `Everyone's goals are visible. Flag any that look too easy: ${needed} ${needed === 1 ? "flag means" : "flags mean"} a goal has to be replaced.`;
+        }
         case "active":
             return "Boards are revealed. Mark goals done as you go!";
         case "finished":
@@ -39,7 +49,7 @@ function phaseIntro(game: GameSummary): string {
 }
 
 /** Host's advance control: label, readiness and forcing per phase. */
-function advanceControl(game: GameSummary, progress: FriendGoalProgress[]) {
+function advanceControl(game: GameSummary, progress: FriendGoalProgress[], review: ReviewProgress[]) {
     const pending = game.players.filter((p) => !p.goals_submitted_at).length;
     switch (game.phase) {
         case "lobby":
@@ -59,7 +69,7 @@ function advanceControl(game: GameSummary, progress: FriendGoalProgress[]) {
                     pending === 0
                         ? "Everyone has submitted."
                         : `Waiting for ${pending} ${pending === 1 ? "player" : "players"} to submit.`,
-                forceWarning: `${pending} ${pending === 1 ? "player hasn't" : "players haven't"} submitted. Missing goals become placeholders they can edit later.`,
+                forceWarning: `${pending} ${pending === 1 ? "player hasn't" : "players haven't"} submitted. Missing goals become placeholders they can replace during review.`,
             };
         case "friend_goals": {
             const uncovered = progress.filter((p) => !p.has_suggestion).length;
@@ -97,9 +107,29 @@ function advanceControl(game: GameSummary, progress: FriendGoalProgress[]) {
                     .join(" "),
             };
         }
+        case "review": {
+            const unsettled = review.filter((p) => p.to_replace > 0 || p.friend_goal_missing).length;
+            // The reveal itself is Milestone 3, so there is nothing to press yet.
+            return {
+                label: "Reveal the boards",
+                ready: false,
+                criteria:
+                    unsettled > 0
+                        ? `${unsettled} ${unsettled === 1 ? "player still has" : "players still have"} goals to settle. The reveal opens in the app soon.`
+                        : "Every goal is settled. The reveal opens in the app soon.",
+            };
+        }
         default:
             return null;
     }
+}
+
+/** What a player still has to settle during review. */
+function ReviewStatus({ progress }: { progress?: ReviewProgress }) {
+    if (!progress) return null;
+    if (progress.to_replace > 0) return <span className="text-sm text-ink-muted">{progress.to_replace} to replace</span>;
+    if (progress.friend_goal_missing) return <span className="text-sm text-ink-muted">Needs a friend goal</span>;
+    return <Badge tone="accent">✓ Settled</Badge>;
 }
 
 /** How far a player is through suggesting or voting. */
@@ -135,13 +165,16 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
     if (!game) notFound();
 
     const progress = game.phase === "friend_goals" ? await getFriendGoalProgress(game.id) : [];
+    const review = game.phase === "review" ? await getReviewProgress(game.id) : [];
+    const reviewOf = new Map(review.map((p) => [p.user_id, p]));
+    const toReplace = reviewOf.get(profile.id)?.to_replace ?? 0;
     const progressOf = new Map(progress.map((p) => [p.user_id, p]));
     // During picking, only players with a tie have anything to do.
     const canAct = !game.friend_voting_closed_at || progressOf.get(profile.id)?.needs_pick;
     const isHost = game.host_id === profile.id;
     const action = nextAction(game, profile.id);
     const deadline = currentDeadline(game);
-    const control = isHost ? advanceControl(game, progress) : null;
+    const control = isHost ? advanceControl(game, progress, review) : null;
     const submitted = game.players.filter((p) => p.goals_submitted_at).length;
 
     return (
@@ -176,7 +209,12 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                             {game.friend_voting_closed_at ? "Pick your friend goal" : action.label}
                         </Link>
                     )}
-                    {["review", "active", "finished"].includes(game.phase) && (
+                    {game.phase === "review" && (
+                        <Link href={action.href} className={buttonClasses({ block: true, size: "lg" })}>
+                            {toReplace > 0 ? `Replace ${toReplace} of your goals` : action.label}
+                        </Link>
+                    )}
+                    {["active", "finished"].includes(game.phase) && (
                         <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">
                             This step opens in the app soon. Hang tight!
                         </p>
@@ -238,6 +276,7 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                                         ) : (
                                             <span className="text-sm text-ink-muted">Writing…</span>
                                         ))}
+                                    {game.phase === "review" && <ReviewStatus progress={reviewOf.get(p.user_id)} />}
                                     {game.phase === "friend_goals" && (
                                         <FriendStatus
                                             progress={progressOf.get(p.user_id)}

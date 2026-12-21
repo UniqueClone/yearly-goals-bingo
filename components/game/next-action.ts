@@ -31,7 +31,7 @@ export function nextAction(game: GameSummary, userId: string): NextAction {
                 urgent: true,
             };
         case "review":
-            return { label: "Review everyone's goals", href: hub, urgent: true };
+            return { label: "Review everyone's goals", href: `${hub}/review`, urgent: true };
         case "active":
             return { label: "Open your board", href: hub, urgent: false };
         case "finished":

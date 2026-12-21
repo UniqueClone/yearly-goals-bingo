@@ -150,7 +150,13 @@ stateDiagram-v2
 Built so far: lobby → writing → friend_goals → review. `friend_goals` has up
 to three steps: suggesting, voting (`games.friend_voting_opened_at`) and, if
 there are ties, picking (`games.friend_voting_closed_at`). Later transitions are
-added by the Milestone 2–4 migrations.
+added by the Milestone 3–4 migrations. Leaving review checks that no goal needs
+replacing, then stops until the reveal exists.
+
+In review, `flag_goal()` counts flags against `flags_to_replace()` and moves the
+goal between `submitted` and `needs_replacement`. `replace_goal()` keeps a flagged
+goal as `replaced` and inserts its successor; placeholders (`is_placeholder`) are
+filled in place.
 
 ## Security model
 
@@ -294,8 +300,7 @@ interaction; build it only from `components/ui`.
 
 ## Not built yet
 
-The review screens (Milestone 2), the reveal and board
-(Milestone 3), completions, confirmations, leaderboard and feed
+The reveal and board (Milestone 3), completions, confirmations, leaderboard and feed
 (Milestone 4), and push notifications, the iOS install guide, Google sign-in
 and the Playwright game run (Milestone 5). The tables for all of these
 already exist.

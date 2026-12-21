@@ -29,6 +29,16 @@ export function ownGoalCount(rules: GameRules): number {
     );
 }
 
+/**
+ * Too-easy flags that force a replacement: a majority of the other players, or
+ * the fixed number, capped so it can always be reached. Mirrors
+ * `bingo.flags_to_replace()`.
+ */
+export function flagsToReplace(challengeThreshold: number | null, playerCount: number): number {
+    const others = playerCount - 1;
+    return Math.max(1, Math.min(challengeThreshold ?? Math.floor(others / 2) + 1, others));
+}
+
 export function cellCount(gridSize: number): number {
     return gridSize * gridSize;
 }

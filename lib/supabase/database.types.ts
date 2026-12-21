@@ -267,9 +267,9 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "challenge_threshold": number | null,"created_at": string,"free_square": boolean,"free_square_random": boolean,"friend_goal": boolean,"friend_goal_hidden": boolean,"friend_voting_closed_at": string | null,"friend_voting_opened_at": string | null,"grid_size": number,"host_id": string,"id": string,"invite_code": string,"name": string,"phase": Database["bingo"]['Enums']["game_phase"],"require_confirmation": boolean,"revealed_at": string | null,"review_deadline": string | null,"season_ends_at": string,"season_year": number,"updated_at": string,"win_condition": Database["bingo"]['Enums']["win_condition"],"win_target": number,"writing_deadline": string | null,"fill_placeholder_goals": undefined | null,"own_goal_count": number | null,"validate_rules": undefined | null
+                    "challenge_threshold": number | null,"created_at": string,"free_square": boolean,"free_square_random": boolean,"friend_goal": boolean,"friend_goal_hidden": boolean,"friend_voting_closed_at": string | null,"friend_voting_opened_at": string | null,"grid_size": number,"host_id": string,"id": string,"invite_code": string,"name": string,"phase": Database["bingo"]['Enums']["game_phase"],"require_confirmation": boolean,"revealed_at": string | null,"review_deadline": string | null,"season_ends_at": string,"season_year": number,"updated_at": string,"win_condition": Database["bingo"]['Enums']["win_condition"],"win_target": number,"writing_deadline": string | null,"fill_placeholder_goals": undefined | null,"flags_to_replace": number | null,"own_goal_count": number | null,"validate_rules": undefined | null
                   }
-                  ComputedFields: "fill_placeholder_goals" | "own_goal_count" | "validate_rules"
+                  ComputedFields: "fill_placeholder_goals" | "flags_to_replace" | "own_goal_count" | "validate_rules"
                   Insert: {
                     "challenge_threshold"?: number | null,"created_at"?: string,"free_square"?: boolean,"free_square_random"?: boolean,"friend_goal"?: boolean,"friend_goal_hidden"?: boolean,"friend_voting_closed_at"?: string | null,"friend_voting_opened_at"?: string | null,"grid_size"?: number,"host_id": string,"id"?: string,"invite_code": string,"name": string,"phase"?: Database["bingo"]['Enums']["game_phase"],"require_confirmation"?: boolean,"revealed_at"?: string | null,"review_deadline"?: string | null,"season_ends_at": string,"season_year": number,"updated_at"?: string,"win_condition"?: Database["bingo"]['Enums']["win_condition"],"win_target"?: number,"writing_deadline"?: string | null
                   }
@@ -313,14 +313,14 @@ isOneToOne: false
                   ]
                 },"goals": {
                   Row: {
-                    "author_id": string,"created_at": string,"details": string | null,"game_id": string,"id": string,"kind": Database["bingo"]['Enums']["goal_kind"],"owner_id": string,"position": number,"replaced_goal_id": string | null,"status": Database["bingo"]['Enums']["goal_status"],"title": string,"updated_at": string
+                    "author_id": string,"created_at": string,"details": string | null,"game_id": string,"id": string,"is_placeholder": boolean,"kind": Database["bingo"]['Enums']["goal_kind"],"owner_id": string,"position": number,"replaced_goal_id": string | null,"status": Database["bingo"]['Enums']["goal_status"],"title": string,"updated_at": string,"apply_flags": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "apply_flags"
                   Insert: {
-                    "author_id": string,"created_at"?: string,"details"?: string | null,"game_id": string,"id"?: string,"kind": Database["bingo"]['Enums']["goal_kind"],"owner_id": string,"position"?: number,"replaced_goal_id"?: string | null,"status"?: Database["bingo"]['Enums']["goal_status"],"title": string,"updated_at"?: string
+                    "author_id": string,"created_at"?: string,"details"?: string | null,"game_id": string,"id"?: string,"is_placeholder"?: boolean,"kind": Database["bingo"]['Enums']["goal_kind"],"owner_id": string,"position"?: number,"replaced_goal_id"?: string | null,"status"?: Database["bingo"]['Enums']["goal_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_id"?: string,"created_at"?: string,"details"?: string | null,"game_id"?: string,"id"?: string,"kind"?: Database["bingo"]['Enums']["goal_kind"],"owner_id"?: string,"position"?: number,"replaced_goal_id"?: string | null,"status"?: Database["bingo"]['Enums']["goal_status"],"title"?: string,"updated_at"?: string
+                    "author_id"?: string,"created_at"?: string,"details"?: string | null,"game_id"?: string,"id"?: string,"is_placeholder"?: boolean,"kind"?: Database["bingo"]['Enums']["goal_kind"],"owner_id"?: string,"position"?: number,"replaced_goal_id"?: string | null,"status"?: Database["bingo"]['Enums']["goal_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -455,6 +455,9 @@ isOneToOne: false
 "advance_phase":
 { Args: { "p_force"?: boolean,"p_game_id": string }; Returns: Database["bingo"]['Enums']["game_phase"]
                            },
+"apply_flags":
+{ Args: { "p_goal": Omit<Database["bingo"]['Tables']["goals"]['Row'], Database["bingo"]['Tables']["goals"]['ComputedFields']> }; Returns: boolean
+                           },
 "can_see_play":
 { Args: { "p_game_id": string }; Returns: boolean
                            },
@@ -472,6 +475,12 @@ isOneToOne: false
                            },
 "fill_placeholder_goals":
 { Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: undefined
+                           },
+"flag_goal":
+{ Args: { "p_goal_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"flags_to_replace":
+{ Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: number
                            },
 "friend_goal_counts":
 { Args: { "p_game_id": string }; Returns: {
@@ -573,6 +582,28 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"load_review_goal":
+{ Args: { "p_goal_id": string,"p_user_id": string }; Returns: {
+              "author_id": string,
+"created_at": string,
+"details": string | null,
+"game_id": string,
+"id": string,
+"is_placeholder": boolean,
+"kind": Database["bingo"]['Enums']["goal_kind"],
+"owner_id": string,
+"position": number,
+"replaced_goal_id": string | null,
+"status": Database["bingo"]['Enums']["goal_status"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "goals"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "log_event":
 { Args: { "p_actor_id"?: string,"p_game_id": string,"p_payload"?: Json,"p_type": Database["bingo"]['Enums']["activity_type"] }; Returns: undefined
                            },
@@ -627,6 +658,9 @@ isOneToOne: false
 "regenerate_invite_code":
 { Args: { "p_game_id": string }; Returns: string
                            },
+"replace_goal":
+{ Args: { "p_details"?: string,"p_goal_id": string,"p_title": string }; Returns: string
+                           },
 "require_host":
 { Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']>,"p_user_id": string }; Returns: undefined
                            },
@@ -639,6 +673,16 @@ isOneToOne: false
 "resolve_friend_goals":
 { Args: { "p_break_ties": boolean,"p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: number
                            },
+"review_counts":
+{ Args: { "p_game_id": string }; Returns: {
+              "friend_goal_missing": boolean,"to_replace": number,"user_id": string
+            }[]
+                           },
+"review_progress":
+{ Args: { "p_game_id": string }; Returns: {
+              "friend_goal_missing": boolean,"to_replace": number,"user_id": string
+            }[]
+                           },
 "save_goals":
 { Args: { "p_game_id": string,"p_goals": Json }; Returns: {
               "author_id": string,
@@ -646,6 +690,7 @@ isOneToOne: false
 "details": string | null,
 "game_id": string,
 "id": string,
+"is_placeholder": boolean,
 "kind": Database["bingo"]['Enums']["goal_kind"],
 "owner_id": string,
 "position": number,
@@ -668,6 +713,9 @@ isOneToOne: false
                            },
 "top_friend_goals":
 { Args: { "p_game_id": string,"p_target_id": string }; Returns: (string)[]
+                           },
+"unflag_goal":
+{ Args: { "p_goal_id": string }; Returns: undefined
                            },
 "update_game":
 { Args: { "p_game_id": string,"p_patch": Json }; Returns: {
@@ -727,7 +775,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "activity_type": "player_joined"|"goals_submitted"|"phase_changed"|"goal_flagged"|"goal_replaced"|"board_revealed"|"goal_completed"|"completion_confirmed"|"completion_rejected"|"bingo"|"near_bingo"|"comment_added"|"friend_goal_picked","completion_status": "pending"|"confirmed"|"rejected","entitlement_plan": "free"|"host_pass","entitlement_source": "grant"|"stripe","game_phase": "lobby"|"writing"|"friend_goals"|"review"|"active"|"finished","goal_kind": "own"|"friend","goal_status": "draft"|"submitted"|"needs_replacement"|"replaced"|"final","player_role": "host"|"player","win_condition": "line"|"any_n"
+            "activity_type": "player_joined"|"goals_submitted"|"phase_changed"|"goal_flagged"|"goal_replaced"|"board_revealed"|"goal_completed"|"completion_confirmed"|"completion_rejected"|"bingo"|"near_bingo"|"comment_added"|"friend_goal_picked"|"goal_unflagged","completion_status": "pending"|"confirmed"|"rejected","entitlement_plan": "free"|"host_pass","entitlement_source": "grant"|"stripe","game_phase": "lobby"|"writing"|"friend_goals"|"review"|"active"|"finished","goal_kind": "own"|"friend","goal_status": "draft"|"submitted"|"needs_replacement"|"replaced"|"final","player_role": "host"|"player","win_condition": "line"|"any_n"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -843,7 +891,7 @@ export type CompositeTypes<
 export const Constants = {
   "bingo": {
           Enums: {
-            "activity_type": ["player_joined", "goals_submitted", "phase_changed", "goal_flagged", "goal_replaced", "board_revealed", "goal_completed", "completion_confirmed", "completion_rejected", "bingo", "near_bingo", "comment_added", "friend_goal_picked"],"completion_status": ["pending", "confirmed", "rejected"],"entitlement_plan": ["free", "host_pass"],"entitlement_source": ["grant", "stripe"],"game_phase": ["lobby", "writing", "friend_goals", "review", "active", "finished"],"goal_kind": ["own", "friend"],"goal_status": ["draft", "submitted", "needs_replacement", "replaced", "final"],"player_role": ["host", "player"],"win_condition": ["line", "any_n"]
+            "activity_type": ["player_joined", "goals_submitted", "phase_changed", "goal_flagged", "goal_replaced", "board_revealed", "goal_completed", "completion_confirmed", "completion_rejected", "bingo", "near_bingo", "comment_added", "friend_goal_picked", "goal_unflagged"],"completion_status": ["pending", "confirmed", "rejected"],"entitlement_plan": ["free", "host_pass"],"entitlement_source": ["grant", "stripe"],"game_phase": ["lobby", "writing", "friend_goals", "review", "active", "finished"],"goal_kind": ["own", "friend"],"goal_status": ["draft", "submitted", "needs_replacement", "replaced", "final"],"player_role": ["host", "player"],"win_condition": ["line", "any_n"]
           }
         }
 } as const

@@ -75,3 +75,13 @@ export const getFriendGoalProgress = cache(async (gameId: string): Promise<Frien
     if (error) throw new Error(error.message);
     return data;
 });
+
+export type ReviewProgress = Database["bingo"]["Functions"]["review_progress"]["Returns"][number];
+
+/** Per-player counts of goals still to replace during review. */
+export const getReviewProgress = cache(async (gameId: string): Promise<ReviewProgress[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("review_progress", { p_game_id: gameId });
+    if (error) throw new Error(error.message);
+    return data;
+});

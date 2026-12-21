@@ -47,11 +47,12 @@ declare
   v_code text;
   v_name text;
   v_players text[] := array['alice', 'bob', 'carol', 'dave', 'erin', 'frank'];
-  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew', 'Voting crew'];
+  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew', 'Voting crew', 'Review crew'];
   v_target text;
+  v_goal uuid;
   i int;
 begin
-  for i in 1..4 loop
+  for i in 1..5 loop
     perform seed.as_user('alice');
     set local role authenticated;
     v_game := bingo.create_game(v_titles[i], 2027,
@@ -108,6 +109,31 @@ begin
       perform seed.as_user('alice');
       set local role authenticated;
       perform bingo.open_friend_voting(v_game);
+      reset role;
+    end if;
+
+    if i >= 5 then
+      -- No votes were cast, so closing the vote leaves ties; force past them.
+      perform seed.as_user('alice');
+      set local role authenticated;
+      perform bingo.advance_phase(v_game, true);
+      perform bingo.advance_phase(v_game, true);     -- friend_goals -> review
+      reset role;
+      -- Three of the five others flag Alice's first goal, so she has to replace
+      -- it; Bob's first goal has one flag. Dave, Erin and Frank have placeholders.
+      select id into v_goal from bingo.goals
+      where game_id = v_game and title = 'Alice goal 1' and kind = 'own';
+      foreach v_name in array v_players[2:4] loop
+        perform seed.as_user(v_name);
+        set local role authenticated;
+        perform bingo.flag_goal(v_goal, case when v_name = 'bob' then 'You did this last year!' end);
+        reset role;
+      end loop;
+      select id into v_goal from bingo.goals
+      where game_id = v_game and title = 'Bob goal 1' and kind = 'own';
+      perform seed.as_user('carol');
+      set local role authenticated;
+      perform bingo.flag_goal(v_goal);
       reset role;
     end if;
   end loop;

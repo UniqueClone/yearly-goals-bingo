@@ -109,7 +109,7 @@ const { data: me } = await dave.db.rpc("me");
 check("me() returns the profile", me?.display_name === "Dave", JSON.stringify(me));
 
 const { data: games } = await dave.db.from("games").select("id, name, phase, invite_code").order("name");
-check("dave sees his 4 seeded games", games?.length === 4, JSON.stringify(games));
+check("dave sees his 5 seeded games", games?.length === 5, JSON.stringify(games));
 const writing = games.find((g) => g.name === "Writing crew");
 
 const { data: daveGoals } = await dave.db.from("goals").select("id").eq("game_id", writing.id);
@@ -154,6 +154,22 @@ const votingHub = await page(`/g/${votingGame.id}`, dave.cookie);
 check("hub shows voting progress", votingHub.html.includes("1 of 5 votes"), votingHub.html.match(/\d of \d votes/)?.[0]);
 const notMine = await page(`/g/${votingGame.id}/settings`, dave.cookie);
 check("game settings are host only", notMine.status === 307 && notMine.location?.endsWith(`/g/${votingGame.id}`), `${notMine.status} ${notMine.location}`);
+
+// --- Review -----------------------------------------------------------------
+const reviewGame = games.find((g) => g.name === "Review crew");
+const { data: reviewGoals } = await dave.db.from("goals").select("id, owner_id, kind, title, is_placeholder").eq("game_id", reviewGame.id);
+check("dave can't see his own friend goal", reviewGoals?.length > 100 && !reviewGoals.some((g) => g.owner_id === idOf("Dave") && g.kind === "friend"));
+const bobGoal = reviewGoals.find((g) => g.title === "Bob goal 2");
+const flagged = await dave.db.rpc("flag_goal", { p_goal_id: bobGoal.id, p_note: "Dave smoke flag" });
+check("flag_goal over the API", !flagged.error, JSON.stringify(flagged.error));
+const placeholder = reviewGoals.find((g) => g.owner_id === idOf("Dave") && g.is_placeholder);
+const replaced = await dave.db.rpc("replace_goal", { p_goal_id: placeholder.id, p_title: "Dave smoke replacement" });
+check("replace_goal over the API", !replaced.error, JSON.stringify(replaced.error));
+const review = await page(`/g/${reviewGame.id}/review`, dave.cookie);
+check("review page shows the flag and the new goal", review.html.includes("Dave: “Dave smoke flag”") && /Flagged by [^<]*Dave/.test(review.html) && review.html.includes("Dave smoke replacement"), String(review.status));
+check("review page lists dave's 13 remaining placeholders", review.html.includes("Your goals to replace (13)"), review.html.match(/to replace \(\d+\)/)?.[0]);
+const reviewHub = await page(`/g/${reviewGame.id}`, dave.cookie);
+check("hub links to what dave has left", reviewHub.html.includes("Replace 13 of your goals"), reviewHub.html.match(/Replace \d+ of your goals/)?.[0]);
 
 // --- A new player joins by invite ------------------------------------------
 const lobby = games.find((g) => g.name === "Lobby crew");

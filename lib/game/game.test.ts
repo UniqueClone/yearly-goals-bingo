@@ -5,6 +5,7 @@ import {
     bingoCells,
     centreIndex,
     describeRules,
+    flagsToReplace,
     layoutCard,
     nearestLine,
     ownGoalCount,
@@ -143,6 +144,16 @@ describe("rankPlayers", () => {
         expect(ranked.map((p) => [p.playerId, p.rank])).toEqual([
             ["c", 1], ["b", 2], ["d", 3], ["a", 4], ["e", 4], ["f", 6],
         ]);
+    });
+});
+
+describe("flagsToReplace", () => {
+    it("is a majority of the other players by default", () => {
+        expect([2, 3, 4, 5, 6].map((players) => flagsToReplace(null, players))).toEqual([1, 2, 2, 3, 3]);
+    });
+    it("uses a fixed number, capped at the other players", () => {
+        expect(flagsToReplace(2, 6)).toBe(2);
+        expect(flagsToReplace(9, 4)).toBe(3);
     });
 });
 
