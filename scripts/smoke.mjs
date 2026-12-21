@@ -1,0 +1,146 @@
+// End-to-end smoke test against the local stack: real email-code sign-in
+// (read from Mailpit), RPCs through the API, the email link, and rendered
+// pages with a real session cookie.
+//
+// Needs: `pnpm db:reset` (seeded), the app running on :3000.
+// Usage: node scripts/smoke.mjs
+
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
+
+const env = Object.fromEntries(
+    readFileSync(".env.local", "utf8")
+        .split("\n")
+        .filter((l) => l.includes("="))
+        .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+);
+const URL_ = env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const APP = process.env.APP_URL ?? "http://localhost:3000";
+const MAILPIT = "http://127.0.0.1:54324";
+
+let failures = 0;
+function check(name, ok, extra = "") {
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}${!ok && extra ? ` (${extra})` : ""}`);
+    if (!ok) failures++;
+}
+
+async function latestEmail(to) {
+    for (let i = 0; i < 20; i++) {
+        const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}&limit=1`);
+        const { messages } = await res.json();
+        if (messages?.length) {
+            const msg = await (await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json();
+            await fetch(`${MAILPIT}/api/v1/messages`, { method: "DELETE", body: JSON.stringify({ IDs: [messages[0].ID] }) });
+            return msg;
+        }
+        await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error(`No email for ${to}`);
+}
+
+async function requestCode(email, next = "/") {
+    const anon = createClient(URL_, KEY, { auth: { persistSession: false } });
+    const { error } = await anon.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: `${APP}/auth/confirm?next=${encodeURIComponent(next)}` },
+    });
+    if (error) throw error;
+    const msg = await latestEmail(email);
+    return {
+        code: msg.Text.match(/\b(\d{6})\b/)?.[1],
+        link: msg.HTML.match(/href="([^"]*token_hash[^"]*)"/)?.[1]?.replaceAll("&amp;", "&"),
+        subject: msg.Subject,
+    };
+}
+
+/** Signs in with the emailed code; returns an API client and the app cookie header. */
+async function signIn(email) {
+    const { code } = await requestCode(email);
+    const jar = new Map();
+    const ssr = createServerClient(URL_, KEY, {
+        db: { schema: "bingo" },
+        cookies: {
+            getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+            setAll: (list) => list.forEach(({ name, value }) => (value ? jar.set(name, value) : jar.delete(name))),
+        },
+    });
+    const { error } = await ssr.auth.verifyOtp({ email, token: code, type: "email" });
+    if (error) throw error;
+    const cookie = [...jar].map(([n, v]) => `${n}=${v}`).join("; ");
+    return { db: ssr, cookie };
+}
+
+async function page(path, cookie) {
+    const res = await fetch(`${APP}${path}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+    return { status: res.status, location: res.headers.get("location"), html: (await res.text()).replaceAll("<!-- -->", ""), headers: res.headers };
+}
+
+// Start with an empty mailbox so old emails can't be mistaken for new ones.
+await fetch(`${MAILPIT}/api/v1/messages`, { method: "DELETE" });
+
+// --- Signed out -------------------------------------------------------------
+const home = await page("/");
+check("signed-out home redirects to sign-in", home.status === 307 && home.location?.includes("/sign-in"), `${home.status} ${home.location}`);
+const deep = await page("/new");
+check("deep link keeps ?next", deep.location?.includes("next=%2Fnew"), deep.location);
+check("sign-in page renders", (await page("/sign-in")).html.includes("Email me a code"));
+check("manifest is public", (await page("/manifest.webmanifest")).status === 200);
+
+const admin = createClient(URL_, KEY, { db: { schema: "bingo" }, auth: { persistSession: false } });
+const { data: badPreview } = await admin.rpc("preview_game", { p_code: "ZZZZZZZZ" });
+check("anon preview of unknown code is empty", Array.isArray(badPreview) && badPreview.length === 0);
+const anonJoin = await admin.rpc("join_game", { p_code: "ZZZZZZZZ" });
+check("anon cannot call join_game over the API", anonJoin.error?.code === "42501", JSON.stringify(anonJoin.error));
+
+// --- Email ------------------------------------------------------------------
+const email = await requestCode("erin@example.test", "/settings");
+check("email has a 6-digit code", /^\d{6}$/.test(email.code ?? ""), email.code);
+check("email subject is branded", email.subject === "Your Goals Bingo sign-in code", email.subject);
+check("email link goes to /auth/confirm with next", email.link?.startsWith(`${APP}/auth/confirm?next=%2Fsettings&token_hash=`), email.link);
+const confirm = await fetch(email.link, { redirect: "manual" });
+check("email link signs in and redirects to next", confirm.status === 307 && confirm.headers.get("location")?.endsWith("/settings"), `${confirm.status} ${confirm.headers.get("location")}`);
+check("email link sets the session cookie", (confirm.headers.get("set-cookie") ?? "").includes("auth-token"));
+
+// --- Signed in as Dave ------------------------------------------------------
+const dave = await signIn("dave@example.test");
+const { data: me } = await dave.db.rpc("me");
+check("me() returns the profile", me?.display_name === "Dave", JSON.stringify(me));
+
+const { data: games } = await dave.db.from("games").select("id, name, phase, invite_code").order("name");
+check("dave sees his 3 seeded games", games?.length === 3, JSON.stringify(games));
+const writing = games.find((g) => g.name === "Writing crew");
+
+const { data: daveGoals } = await dave.db.from("goals").select("id").eq("game_id", writing.id);
+check("dave sees only his own 9 draft goals", daveGoals?.length === 9, String(daveGoals?.length));
+
+const goals = Array.from({ length: 23 }, (_, i) => ({ id: crypto.randomUUID(), title: `Dave smoke goal ${i + 1}` }));
+const saved = await dave.db.rpc("save_goals", { p_game_id: writing.id, p_goals: goals });
+check("save_goals over the API", saved.data?.length === 23, JSON.stringify(saved.error));
+const submitted = await dave.db.rpc("submit_goals", { p_game_id: writing.id });
+check("submit_goals over the API", !submitted.error, JSON.stringify(submitted.error));
+const notHost = await dave.db.rpc("advance_phase", { p_game_id: writing.id });
+check("non-host advance is refused with a friendly detail", notHost.error?.message === "not_host" && notHost.error?.details === "Only the host can do that.", JSON.stringify(notHost.error));
+
+const homeIn = await page("/", dave.cookie);
+check("home renders for a signed-in user", homeIn.status === 200 && homeIn.html.includes("Writing crew"), String(homeIn.status));
+const hub = await page(`/g/${writing.id}`, dave.cookie);
+check("hub renders players and submitted count", hub.html.includes("4 of 6 submitted"), hub.html.match(/\d of \d submitted/)?.[0]);
+const editor = await page(`/g/${writing.id}/goals`, dave.cookie);
+check("goals editor shows saved goals", editor.html.includes("Dave smoke goal 23"));
+const stranger = await page(`/g/00000000-0000-0000-0000-000000000000`, dave.cookie);
+check("unknown game is a 404", stranger.status === 404, String(stranger.status));
+const join = await page(`/join/${writing.invite_code}`, dave.cookie);
+check("join page for a member links to the game", join.html.includes("Open the game"));
+
+// --- A new player joins by invite ------------------------------------------
+const lobby = games.find((g) => g.name === "Lobby crew");
+const newbie = await signIn(`newbie-${Date.now()}@example.test`);
+const joinPage = await page(`/join/${lobby.invite_code}`, newbie.cookie);
+check("invite page shows the game and host", joinPage.html.includes("Lobby crew") && joinPage.html.includes("Alice invited you"));
+const joined = await newbie.db.rpc("join_game", { p_code: lobby.invite_code.toLowerCase() });
+check("new user joins by invite code", joined.data === lobby.id, JSON.stringify(joined.error));
+
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll smoke checks passed");
+process.exit(failures ? 1 : 0);

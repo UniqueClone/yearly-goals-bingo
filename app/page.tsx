@@ -1,69 +1,79 @@
-import Image from "next/image";
+import Link from "next/link";
+import { AppHeader, Page } from "@/components/app-header";
+import { currentDeadline, nextAction } from "@/components/game/next-action";
+import { AvatarStack, Badge, buttonClasses, Card, EmptyState } from "@/components/ui";
+import { myGames, requireProfile } from "@/lib/data";
+import { relativeDeadline } from "@/lib/format";
+import { PHASE_TITLES } from "@/lib/game";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+export default async function HomePage() {
+    const profile = await requireProfile();
+    const games = await myGames();
+
+    return (
+        <>
+            <AppHeader
+                title="Your games"
+                actions={
+                    <Link href="/settings" aria-label="Settings" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-2">
+                        <span aria-hidden>⚙︎</span>
+                    </Link>
+                }
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+            <Page>
+                <p className="text-ink-muted">Hi {profile.display_name} 👋</p>
+                {games.length === 0 ? (
+                    <EmptyState
+                        icon="🎯"
+                        title="No games yet"
+                        action={
+                            <Link href="/new" className={buttonClasses({ size: "lg" })}>
+                                Start a game
+                            </Link>
+                        }
+                    >
+                        Start a game and invite your friends, or open an invite link someone sent you.
+                    </EmptyState>
+                ) : (
+                    <>
+                        <ul className="flex flex-col gap-3">
+                            {games.map((game) => {
+                                const action = nextAction(game, profile.id);
+                                const deadline = currentDeadline(game);
+                                return (
+                                    <li key={game.id}>
+                                        <Link href={action.href} className="block rounded-lg">
+                                            <Card className="flex flex-col gap-3 transition-colors hover:bg-surface-2">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <h2 className="truncate font-display text-lg font-semibold">{game.name}</h2>
+                                                        <p className="text-sm text-ink-muted">{game.season_year} season</p>
+                                                    </div>
+                                                    <Badge tone={game.phase === "active" ? "accent" : "neutral"}>
+                                                        {PHASE_TITLES[game.phase]}
+                                                    </Badge>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <AvatarStack
+                                                        people={game.players.map((p) => ({ name: p.profile?.display_name ?? "Player" }))}
+                                                    />
+                                                    {deadline && <span className="text-sm text-ink-muted">{relativeDeadline(deadline)}</span>}
+                                                </div>
+                                                <p className={action.urgent ? "font-medium text-primary" : "text-ink-muted"}>
+                                                    {action.label} →
+                                                </p>
+                                            </Card>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <Link href="/new" className={buttonClasses({ variant: "secondary", block: true })}>
+                            + New game
+                        </Link>
+                    </>
+                )}
+            </Page>
+        </>
+    );
 }

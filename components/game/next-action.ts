@@ -1,0 +1,39 @@
+import type { GameSummary } from "@/lib/data";
+
+export interface NextAction {
+    label: string;
+    href: string;
+    /** True when the user has something to do now. */
+    urgent: boolean;
+}
+
+/** What the user should do next in a game, for Home and the hub. */
+export function nextAction(game: GameSummary, userId: string): NextAction {
+    const me = game.players.find((p) => p.user_id === userId);
+    const isHost = game.host_id === userId;
+    const hub = `/g/${game.id}`;
+    switch (game.phase) {
+        case "lobby":
+            return isHost
+                ? { label: "Invite friends, then open goal writing", href: hub, urgent: true }
+                : { label: "Waiting for the host to open goal writing", href: hub, urgent: false };
+        case "writing":
+            return me?.goals_submitted_at
+                ? { label: "Goals submitted. You can still edit them", href: `${hub}/goals`, urgent: false }
+                : { label: "Write your goals", href: `${hub}/goals`, urgent: true };
+        case "friend_goals":
+            return { label: "Pick goals for your friends", href: hub, urgent: true };
+        case "review":
+            return { label: "Review everyone's goals", href: hub, urgent: true };
+        case "active":
+            return { label: "Open your board", href: hub, urgent: false };
+        case "finished":
+            return { label: "See the final leaderboard", href: hub, urgent: false };
+    }
+}
+
+export function currentDeadline(game: GameSummary): string | null {
+    if (game.phase === "writing") return game.writing_deadline;
+    if (game.phase === "review") return game.review_deadline;
+    return null;
+}
