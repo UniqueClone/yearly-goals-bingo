@@ -477,6 +477,27 @@
     "backend": "postgres"
   },
 
+  // Overrides applied when this config is pushed to a hosted project
+  // (`supabase config push`). Everything not listed here uses the local values above.
+  "remotes": {
+    "production": {
+      "project_id": "aypvssunfgsjhouedacx",
+      "auth": {
+        "site_url": "https://goalsbingo.fun",
+        "additional_redirect_urls": [
+          "https://goalsbingo.fun/**",
+          "https://www.goalsbingo.fun/**",
+          "https://goals-bingo.vercel.app/**"
+        ],
+        // Hosted values kept as they are; not something the app depends on.
+        "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
+        "sms": { "enable_confirmations": true }
+      },
+      "db": { "pooler": { "default_pool_size": 15, "max_client_conn": 200 } },
+      "storage": { "vector": { "enabled": false } }
+    }
+  },
+
   // Experimental features may be deprecated any time
   "experimental": {
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
