@@ -5,10 +5,8 @@ Newest first within each section.
 
 ## Open (not yet decided)
 
-- **Supabase project.** Which existing shared project hosts the `bingo` schema
-  is undecided. Until then all development runs against the local Supabase
-  stack (`supabase start`, Docker). Blocks the first deploy to friends, so it
-  must be settled before goal writing opens (target 23 Dec 2026).
+- **Supabase project: chosen, not yet linked.** The user has the project
+  (21 Dec 2026); linking, pushing migrations and Vercel env vars are next.
 - **Google sign-in.** Not set up yet; magic link only for now. The auth code
   keeps a provider list so Google can be switched on without UI rework.
 
@@ -39,4 +37,8 @@ Newest first within each section.
 | 2026-12-21 | Errors | RPCs raise SQLSTATE `P0001` with the error code as the message and friendly text in `detail`. Added codes: `not_found`, `invalid_input`, `not_signed_in`. |
 | 2026-12-21 | Cache Components | Turned off. Almost every screen is per-user, and with Cache Components each cookie read needs its own `<Suspense>` boundary. |
 | 2026-12-21 | Local Supabase stack | Standard stack, not the CLI's experimental one; revisit after launch. |
+| 2026-12-21 | Sign-in | Email code first, link second. Links open in Safari on iOS, not in the installed app or the chat's in-app browser, so the 6-digit code keeps sign-in in the browser that asked. Links use `token_hash`, not PKCE, so they work across browsers. |
+| 2026-12-21 | Service worker | Hand-written `public/sw.js` (offline page + cached static assets) instead of Serwist: the spec only asks for an offline shell, it avoids a build plugin, and push handlers go in the same file in Milestone 5. |
+| 2026-12-21 | Reordering goals | Up/down buttons rather than drag and drop: accessible, and reliable on phones. |
+| 2026-12-21 | Writes from the client | Interactive screens call RPCs directly with the browser client (RLS and RPC checks still apply); no server actions so far. |
 | 2026-12-21 | Counted goals ("do X N times") | Out of scope for v1, as the spec says. A nullable `target_count` on `goals` can add it later. |

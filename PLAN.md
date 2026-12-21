@@ -33,19 +33,24 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 
 ## Milestone 1 — Foundation (by 23 Dec)
 
-- [ ] Supabase CLI as a dev dependency; `supabase init`; local stack running
-- [ ] Migrations: `bingo` schema, enums, all tables, RLS on, direct writes revoked
-- [ ] `profiles` trigger on `auth.users`; `plan_limits`, `host_limits()`, 2027 `host_pass` grants
-- [ ] `lib/game/` pure logic + Vitest: goal count, layout, lines, distance, ranking
-- [ ] Design tokens (light/dark) and `components/ui` set, `BingoCard`
-- [ ] Magic-link auth via `@supabase/ssr`, `?next=` return to `/join/[code]`
-- [ ] `create_game`, `join_game`, `leave_game`, `preview_game`; Home, Create, Join, Lobby hub
-- [ ] PWA manifest + Serwist service worker (check Turbopack support first)
-- [ ] pgTAP harness; test: one user in two games
-- [ ] Seed script: six players, one game per phase
-- [ ] Generated types committed (`supabase gen types --schema bingo`)
-- [ ] Write goals: `save_goals`, `submit_goals`, autosave, reorder, counter, submitted count on hub
-- [ ] `advance_phase` (lobby → writing → friend_goals at minimum)
+- [x] Supabase CLI as a dev dependency; `supabase init`; local stack running
+- [x] Migrations: `bingo` schema, enums, all tables, RLS on, direct writes revoked
+- [x] `profiles` trigger on `auth.users`; `plan_limits`, `host_limits()`, 2027 `host_pass` grants
+- [x] `lib/game/` pure logic + Vitest: goal count, layout, lines, distance, ranking
+- [x] Design tokens (light/dark) and `components/ui` set, `BingoCard`
+- [x] Sign-in by emailed code or link via `@supabase/ssr`, `?next=` return to `/join/[code]`
+- [x] `create_game`, `update_game`, `join_game`, `leave_game`, `preview_game`; Home, Create, Join, hub
+- [x] PWA manifest, icons, offline-shell service worker (hand-written, see DECISIONS.md)
+- [x] pgTAP harness; test: one user in two games
+- [x] Seed: six players, one game per phase built so far
+- [x] Generated types committed (`pnpm db:types`)
+- [x] Write goals: `save_goals`, `submit_goals`, autosave, reorder, counter, submitted count on hub
+- [x] `advance_phase` (lobby → writing → friend_goals/review), force with placeholders
+- [x] End-to-end smoke test (`pnpm smoke`) and phone screenshots (`node scripts/screens.mjs`)
+- [ ] Hosted Supabase project linked, migrations pushed, email templates set
+- [ ] Vercel env vars set and first deploy
+- [ ] Host can edit game settings in the lobby (RPC exists: `update_game`; no screen yet)
+- [ ] Goal details field in the Write goals screen (saved by the RPC, not editable yet)
 
 ## Milestone 2 — Setup phases (27 and 29 Dec)
 

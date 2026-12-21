@@ -8,10 +8,10 @@ function hash(text: string): number {
     return Math.abs(h);
 }
 
-function initials(name: string): string {
+function initials(name: string, max: 1 | 2): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2);
-    return letters.toUpperCase();
+    return letters.slice(0, max).toUpperCase();
 }
 
 const sizes = { sm: "size-7 text-xs", md: "size-10 text-sm", lg: "size-14 text-lg" };
@@ -36,7 +36,7 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
     }
     return (
         <span role="img" aria-label={name} className={classes} style={{ background: palette[hash(name) % palette.length] }}>
-            {initials(name)}
+            {initials(name, size === "sm" ? 1 : 2)}
         </span>
     );
 }
@@ -53,7 +53,7 @@ export function AvatarStack({
     const shown = people.slice(0, max);
     const extra = people.length - shown.length;
     return (
-        <div className="flex items-center -space-x-2" aria-label={people.map((p) => p.name).join(", ")}>
+        <div className="flex items-center -space-x-1.5" aria-label={people.map((p) => p.name).join(", ")}>
             {shown.map((p, i) => (
                 <Avatar key={`${p.name}-${i}`} name={p.name} src={p.src} size={size} />
             ))}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist } from "next/font/google";
+import { ServiceWorker } from "@/components/service-worker";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`}>
             <body className="flex min-h-full flex-col">
                 <ToastProvider>{children}</ToastProvider>
+                <ServiceWorker />
             </body>
         </html>
     );
