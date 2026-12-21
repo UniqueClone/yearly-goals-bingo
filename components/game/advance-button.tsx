@@ -17,12 +17,15 @@ export function AdvanceButton({
     label,
     ready,
     forceWarning,
+    action = "advance_phase",
 }: {
     gameId: string;
     label: string;
     ready: boolean;
     /** Shown in the confirm dialog when forcing. Omit to disallow forcing. */
     forceWarning?: string;
+    /** Friend goals have a middle step: opening voting, without changing phase. */
+    action?: "advance_phase" | "open_friend_voting";
 }) {
     const router = useRouter();
     const toast = useToast();
@@ -31,7 +34,7 @@ export function AdvanceButton({
 
     async function advance(force: boolean) {
         setBusy(true);
-        const { error } = await createClient().rpc("advance_phase", { p_game_id: gameId, p_force: force });
+        const { error } = await createClient().rpc(action, { p_game_id: gameId, p_force: force });
         setBusy(false);
         setOpen(false);
         if (error) {

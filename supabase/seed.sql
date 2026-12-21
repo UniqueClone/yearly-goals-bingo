@@ -1,4 +1,4 @@
--- Local development seed: six players and one game per phase built so far.
+-- Local development seed: six players and one game per phase (or step) built so far.
 -- Runs on `supabase db reset`. Sign in locally as any of
 -- alice|bob|carol|dave|erin|frank @example.test and read the code in Mailpit
 -- (http://127.0.0.1:54324).
@@ -47,10 +47,11 @@ declare
   v_code text;
   v_name text;
   v_players text[] := array['alice', 'bob', 'carol', 'dave', 'erin', 'frank'];
-  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew'];
+  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew', 'Voting crew'];
+  v_target text;
   i int;
 begin
-  for i in 1..3 loop
+  for i in 1..4 loop
     perform seed.as_user('alice');
     set local role authenticated;
     v_game := bingo.create_game(v_titles[i], 2027,
@@ -88,6 +89,25 @@ begin
       perform seed.as_user('alice');
       set local role authenticated;
       perform bingo.advance_phase(v_game, true);     -- writing -> friend_goals (forced)
+      reset role;
+    end if;
+
+    if i >= 4 then
+      -- Bob, Carol and Dave suggest a goal for everyone else, then voting opens.
+      foreach v_name in array v_players[2:4] loop
+        foreach v_target in array v_players loop
+          continue when v_target = v_name;
+          perform seed.as_user(v_name);
+          set local role authenticated;
+          perform bingo.propose_friend_goal(v_game,
+            (select id from bingo.profiles where display_name = initcap(v_target)),
+            format('%s''s idea for %s', initcap(v_name), initcap(v_target)));
+          reset role;
+        end loop;
+      end loop;
+      perform seed.as_user('alice');
+      set local role authenticated;
+      perform bingo.open_friend_voting(v_game);
       reset role;
     end if;
   end loop;

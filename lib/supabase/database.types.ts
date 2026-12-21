@@ -267,9 +267,9 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "challenge_threshold": number | null,"created_at": string,"free_square": boolean,"free_square_random": boolean,"friend_goal": boolean,"friend_goal_hidden": boolean,"friend_voting_opened_at": string | null,"grid_size": number,"host_id": string,"id": string,"invite_code": string,"name": string,"phase": Database["bingo"]['Enums']["game_phase"],"require_confirmation": boolean,"revealed_at": string | null,"review_deadline": string | null,"season_ends_at": string,"season_year": number,"updated_at": string,"win_condition": Database["bingo"]['Enums']["win_condition"],"win_target": number,"writing_deadline": string | null,"fill_placeholder_goals": undefined | null,"own_goal_count": number | null,"validate_rules": undefined | null
+                    "challenge_threshold": number | null,"created_at": string,"free_square": boolean,"free_square_random": boolean,"friend_goal": boolean,"friend_goal_hidden": boolean,"friend_voting_opened_at": string | null,"grid_size": number,"host_id": string,"id": string,"invite_code": string,"name": string,"phase": Database["bingo"]['Enums']["game_phase"],"require_confirmation": boolean,"revealed_at": string | null,"review_deadline": string | null,"season_ends_at": string,"season_year": number,"updated_at": string,"win_condition": Database["bingo"]['Enums']["win_condition"],"win_target": number,"writing_deadline": string | null,"fill_placeholder_goals": undefined | null,"own_goal_count": number | null,"resolve_friend_goals": undefined | null,"validate_rules": undefined | null
                   }
-                  ComputedFields: "fill_placeholder_goals" | "own_goal_count" | "validate_rules"
+                  ComputedFields: "fill_placeholder_goals" | "own_goal_count" | "resolve_friend_goals" | "validate_rules"
                   Insert: {
                     "challenge_threshold"?: number | null,"created_at"?: string,"free_square"?: boolean,"free_square_random"?: boolean,"friend_goal"?: boolean,"friend_goal_hidden"?: boolean,"friend_voting_opened_at"?: string | null,"grid_size"?: number,"host_id": string,"id"?: string,"invite_code": string,"name": string,"phase"?: Database["bingo"]['Enums']["game_phase"],"require_confirmation"?: boolean,"revealed_at"?: string | null,"review_deadline"?: string | null,"season_ends_at": string,"season_year": number,"updated_at"?: string,"win_condition"?: Database["bingo"]['Enums']["win_condition"],"win_target"?: number,"writing_deadline"?: string | null
                   }
@@ -470,6 +470,16 @@ isOneToOne: false
 "fill_placeholder_goals":
 { Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: undefined
                            },
+"friend_goal_counts":
+{ Args: { "p_game_id": string }; Returns: {
+              "has_suggestion": boolean,"suggested": number,"user_id": string,"votes_cast": number,"votes_needed": number
+            }[]
+                           },
+"friend_goal_progress":
+{ Args: { "p_game_id": string }; Returns: {
+              "has_suggestion": boolean,"suggested": number,"user_id": string,"votes_cast": number,"votes_needed": number
+            }[]
+                           },
 "friend_goal_visible_to_owner":
 { Args: { "p_game_id": string }; Returns: boolean
                            },
@@ -496,6 +506,37 @@ isOneToOne: false
 "leave_game":
 { Args: { "p_game_id": string }; Returns: undefined
                            },
+"load_friend_goals_step":
+{ Args: { "p_game_id": string,"p_user_id": string,"p_voting": boolean }; Returns: {
+              "challenge_threshold": number | null,
+"created_at": string,
+"free_square": boolean,
+"free_square_random": boolean,
+"friend_goal": boolean,
+"friend_goal_hidden": boolean,
+"friend_voting_opened_at": string | null,
+"grid_size": number,
+"host_id": string,
+"id": string,
+"invite_code": string,
+"name": string,
+"phase": Database["bingo"]['Enums']["game_phase"],
+"require_confirmation": boolean,
+"revealed_at": string | null,
+"review_deadline": string | null,
+"season_ends_at": string,
+"season_year": number,
+"updated_at": string,
+"win_condition": Database["bingo"]['Enums']["win_condition"],
+"win_target": number,
+"writing_deadline": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "games"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "load_game":
 { Args: { "p_game_id": string,"p_lock"?: boolean }; Returns: {
               "challenge_threshold": number | null,
@@ -553,6 +594,9 @@ isOneToOne: false
 "new_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"open_friend_voting":
+{ Args: { "p_force"?: boolean,"p_game_id": string }; Returns: undefined
+                           },
 "own_goal_count":
 { Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: number
                            },
@@ -560,6 +604,9 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: {
               "game_id": string,"host_name": string,"is_member": boolean,"joinable": boolean,"name": string,"phase": Database["bingo"]['Enums']["game_phase"],"player_count": number,"players": Json,"season_year": number
             }[]
+                           },
+"propose_friend_goal":
+{ Args: { "p_details"?: string,"p_game_id": string,"p_target_id": string,"p_title": string }; Returns: string
                            },
 "random_int":
 { Args: { "p_n": number }; Returns: number
@@ -575,6 +622,9 @@ isOneToOne: false
                            },
 "require_user":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"resolve_friend_goals":
+{ Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: undefined
                            },
 "save_goals":
 { Args: { "p_game_id": string,"p_goals": Json }; Returns: {
@@ -651,6 +701,12 @@ isOneToOne: false
       } },
 "validate_rules":
 { Args: { "p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: undefined
+                           },
+"vote_friend_goal":
+{ Args: { "p_game_id": string,"p_proposal_id": string }; Returns: undefined
+                           },
+"withdraw_friend_goal":
+{ Args: { "p_game_id": string,"p_target_id": string }; Returns: undefined
                            }
           }
           Enums: {

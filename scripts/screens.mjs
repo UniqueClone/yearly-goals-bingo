@@ -72,9 +72,13 @@ await shoot("join-signed-out", `/join/${byName["Lobby crew"].invite_code}`);
 for (const scheme of ["light", "dark"]) {
     await shoot("home", "/", alice.cookies, scheme);
     await shoot("hub-writing", `/g/${byName["Writing crew"].id}`, alice.cookies, scheme);
+    await shoot("friends-suggest", `/g/${byName["Friend goals crew"].id}/friends`, alice.cookies, scheme);
+    await shoot("friends-vote", `/g/${byName["Voting crew"].id}/friends`, alice.cookies, scheme);
     await shoot("goals-editor", `/g/${byName["Writing crew"].id}/goals`, dave.cookies, scheme, false);
 }
 await shoot("hub-lobby", `/g/${byName["Lobby crew"].id}`, alice.cookies);
+await shoot("hub-voting", `/g/${byName["Voting crew"].id}`, alice.cookies);
+await shoot("game-settings", `/g/${byName["Lobby crew"].id}/settings`, alice.cookies);
 await shoot("new-game", "/new", alice.cookies);
 await shoot("offline", "/offline");
 await browser.close();

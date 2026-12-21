@@ -19,7 +19,7 @@ phases are still being built.
 | January | Rest of Milestone 4, then Milestone 5 | Playing |
 
 Hosted Supabase, Resend (auth email) and Vercel env vars are in place as of
-21 Dec 2026, so the critical path is now the 27 Dec friend goals phase. If dates slip, the
+21 Dec 2026, so the critical path is now deploying friend goals by 27 Dec, then review by 29 Dec. If dates slip, the
 host can force-advance, and each setup phase can shrink to one or two days.
 
 Cut first if short on time: polish on the reveal animation, the confirmation
@@ -53,13 +53,14 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [x] Resend linked to Supabase as custom SMTP for auth email (not used anywhere else yet)
 - [x] Vercel env vars set
 - [ ] First production deploy checked end to end (sign up, join, write goals)
-- [ ] Host can edit game settings in the lobby (RPC exists: `update_game`; no screen yet)
-- [ ] Goal details field in the Write goals screen (saved by the RPC, not editable yet)
+- [x] Host can edit rules in the lobby, and the name and deadlines until play starts
+- [x] Goal details field in the Write goals screen
 
 ## Milestone 2 — Setup phases (27 and 29 Dec)
 
-- [ ] Friend goals: propose, open voting, vote, `resolve_friend_goals` with random tie-break
-- [ ] RLS: target never sees proposals for themselves
+- [x] Friend goals: propose, open voting, vote, `resolve_friend_goals` with random tie-break
+- [x] RLS: target never sees proposals for themselves
+- [ ] Friend goals migration pushed to the hosted project (before the app is deployed)
 - [ ] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
 - [ ] Remaining `advance_phase` exit criteria and force-advance with placeholder goals
 - [ ] pgTAP for each read rule and phase guard, written alongside each RPC

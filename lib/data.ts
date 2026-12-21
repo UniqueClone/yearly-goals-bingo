@@ -65,3 +65,13 @@ export const getGame = cache(async (gameId: string): Promise<GameSummary | null>
     if (error && error.code !== "22P02") throw new Error(error.message); // 22P02: malformed uuid
     return (data as GameSummary | null) ?? null;
 });
+
+export type FriendGoalProgress = Database["bingo"]["Functions"]["friend_goal_progress"]["Returns"][number];
+
+/** Per-player suggestion and vote counts during friend goals (never the suggestions). */
+export const getFriendGoalProgress = cache(async (gameId: string): Promise<FriendGoalProgress[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("friend_goal_progress", { p_game_id: gameId });
+    if (error) throw new Error(error.message);
+    return data;
+});

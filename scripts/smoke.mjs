@@ -109,7 +109,7 @@ const { data: me } = await dave.db.rpc("me");
 check("me() returns the profile", me?.display_name === "Dave", JSON.stringify(me));
 
 const { data: games } = await dave.db.from("games").select("id, name, phase, invite_code").order("name");
-check("dave sees his 3 seeded games", games?.length === 3, JSON.stringify(games));
+check("dave sees his 4 seeded games", games?.length === 4, JSON.stringify(games));
 const writing = games.find((g) => g.name === "Writing crew");
 
 const { data: daveGoals } = await dave.db.from("goals").select("id").eq("game_id", writing.id);
@@ -133,6 +133,27 @@ const stranger = await page(`/g/00000000-0000-0000-0000-000000000000`, dave.cook
 check("unknown game is a 404", stranger.status === 404, String(stranger.status));
 const join = await page(`/join/${writing.invite_code}`, dave.cookie);
 check("join page for a member links to the game", join.html.includes("Open the game"));
+
+// --- Friend goals -----------------------------------------------------------
+const { data: people } = await dave.db.from("profiles").select("id, display_name");
+const idOf = (name) => people.find((p) => p.display_name === name)?.id;
+const friendsGame = games.find((g) => g.name === "Friend goals crew");
+const proposed = await dave.db.rpc("propose_friend_goal", { p_game_id: friendsGame.id, p_target_id: idOf("Alice"), p_title: "Dave smoke idea" });
+check("propose_friend_goal over the API", !proposed.error, JSON.stringify(proposed.error));
+const suggest = await page(`/g/${friendsGame.id}/friends`, dave.cookie);
+check("suggestions page shows my suggestion", suggest.html.includes("Dave smoke idea"), String(suggest.status));
+
+const votingGame = games.find((g) => g.name === "Voting crew");
+const { data: ideas } = await dave.db.from("friend_goal_proposals").select("id, target_id").eq("game_id", votingGame.id);
+check("suggestions for dave are hidden from him", ideas?.length > 0 && ideas.every((i) => i.target_id !== idOf("Dave")), JSON.stringify(ideas));
+const voted = await dave.db.rpc("vote_friend_goal", { p_game_id: votingGame.id, p_proposal_id: ideas.find((i) => i.target_id === idOf("Alice")).id });
+check("vote_friend_goal over the API", !voted.error, JSON.stringify(voted.error));
+const vote = await page(`/g/${votingGame.id}/friends`, dave.cookie);
+check("voting page shows ideas for others, none for dave", vote.html.includes("idea for Alice") && !vote.html.includes("idea for Dave"), String(vote.status));
+const votingHub = await page(`/g/${votingGame.id}`, dave.cookie);
+check("hub shows voting progress", votingHub.html.includes("1 of 5 votes"), votingHub.html.match(/\d of \d votes/)?.[0]);
+const notMine = await page(`/g/${votingGame.id}/settings`, dave.cookie);
+check("game settings are host only", notMine.status === 307 && notMine.location?.endsWith(`/g/${votingGame.id}`), `${notMine.status} ${notMine.location}`);
 
 // --- A new player joins by invite ------------------------------------------
 const lobby = games.find((g) => g.name === "Lobby crew");

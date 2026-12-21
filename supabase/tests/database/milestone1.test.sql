@@ -14,7 +14,7 @@ declare v_id uuid := gen_random_uuid();
 begin
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-          p_name || '@example.test', jsonb_build_object('display_name', p_name), now(), now());
+          p_name || '@pgtap.test', jsonb_build_object('display_name', p_name), now(), now());
   perform set_config('tests.' || p_name, v_id::text, false);
   return v_id;
 end $$;

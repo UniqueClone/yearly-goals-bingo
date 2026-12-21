@@ -61,7 +61,8 @@ flowchart LR
 ```
 app/                        Next.js App Router
   (auth)/sign-in/           Email → 6-digit code sign-in
-  (game)/g/[gameId]/        Game hub; goals/ = Write goals
+  (game)/g/[gameId]/        Game hub; goals/ = Write goals,
+                            friends/ = suggest and vote, settings/ = host settings
   join/[code]/              Invite landing page (works signed out)
   new/                      Create game
   settings/                 Name, sign out
@@ -146,7 +147,8 @@ stateDiagram-v2
     finished --> [*]
 ```
 
-Built so far: lobby → writing → friend_goals/review. Later transitions are
+Built so far: lobby → writing → friend_goals → review. `friend_goals` has two
+steps, suggesting then voting, split by `games.friend_voting_opened_at`. Later transitions are
 added by the Milestone 2–4 migrations.
 
 ## Security model
@@ -227,7 +229,7 @@ SQL `check_bingo` will be tested against the same cases in Milestone 4.
   one RPC, keeps client-generated UUIDs stable, and queues edits made
   during a save.
 - **Live updates:** `LiveRefresh` subscribes to `activity_events` for the
-  game through Realtime and calls `router.refresh()`; it also refreshes when
+  game through Realtime (after `setAuth()`, or RLS treats it as signed out) and calls `router.refresh()`; it also refreshes when
   the app comes back to the foreground.
 - **Design system:** tokens are CSS variables in `app/globals.css` (colour,
   type scale, radii, motion; light and dark, plus a `data-theme` override),
@@ -291,7 +293,7 @@ interaction; build it only from `components/ui`.
 
 ## Not built yet
 
-Friend goals and review screens (Milestone 2), the reveal and board
+The review screens (Milestone 2), the reveal and board
 (Milestone 3), completions, confirmations, leaderboard and feed
 (Milestone 4), and push notifications, the iOS install guide, Google sign-in
 and the Playwright game run (Milestone 5). The tables for all of these

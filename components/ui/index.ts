@@ -7,4 +7,5 @@ export * from "./field";
 export * from "./icon-button";
 export * from "./stepper";
 // Client-only components are imported from their own files:
-// "./dialog" (Dialog, Sheet), "./toast" (ToastProvider, useToast).
+// "./date-time-input" (DateTimeInput), "./dialog" (Dialog, Sheet),
+// "./toast" (ToastProvider, useToast).

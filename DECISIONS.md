@@ -12,6 +12,10 @@ Newest first within each section.
 
 | Date | Topic | Decision |
 | --- | --- | --- |
+| 2026-12-21 | Voting for your own suggestion | Allowed; with two or three players a vote would often be impossible otherwise. The voting screen doesn't say who suggested what. |
+| 2026-12-21 | When a vote is needed | Only for friends with two or more suggestions; a lone suggestion wins outright. |
+| 2026-12-21 | Moving on from friend goals | Opening voting needs a suggestion for everyone; review needs every vote in. The host can force both. Players with no suggestion get "Friend goal (placeholder)". |
+| 2026-12-21 | Friend goal progress | `friend_goal_progress()` returns counts per player, because the host can't read suggestions about themselves. |
 | 2026-12-21 | Hosted setup | Hosted Supabase project set up, Resend linked to it as auth SMTP, Vercel env vars set. Resend isn't used by the app itself yet. |
 | 2026-12-21 | Reveal date | Boards reveal on 1 Jan 2027. Schedule in `PLAN.md` works back from this. |
 | 2026-12-21 | Branch | Old PDF site is retired; work happens directly on `main`. |
