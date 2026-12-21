@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, IconButton } from "@/components/ui";
+import { Badge, Button, IconButton, Textarea } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { friendlyError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
@@ -21,6 +21,57 @@ function padRows(rows: Row[], count: number): Row[] {
     const padded = rows.slice(0, count);
     while (padded.length < count) padded.push({ id: crypto.randomUUID(), title: "", details: null });
     return padded;
+}
+
+/** Optional extra detail under a goal, e.g. what counts as done. */
+function GoalDetails({
+    number,
+    details,
+    hasTitle,
+    editable,
+    open,
+    onToggle,
+    onChange,
+}: {
+    number: number;
+    details: string | null;
+    hasTitle: boolean;
+    editable: boolean;
+    open: boolean;
+    onToggle: () => void;
+    onChange: (details: string) => void;
+}) {
+    if (!editable) {
+        return details ? <p className="py-1 pl-8 text-sm whitespace-pre-line text-ink-muted">{details}</p> : null;
+    }
+    if (!hasTitle && !details && !open) return null;
+    return (
+        <div className="pl-8">
+            {open && (
+                <div className="pt-2">
+                    <Textarea
+                        label={`Details for goal ${number}`}
+                        hideLabel
+                        autoFocus
+                        rows={2}
+                        maxLength={1000}
+                        placeholder="What counts as done? (optional)"
+                        value={details ?? ""}
+                        onChange={(e) => onChange(e.target.value)}
+                    />
+                </div>
+            )}
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-label={open ? `Close details for goal ${number}` : `${details ? "Edit" : "Add"} details for goal ${number}`}
+                onClick={onToggle}
+                className="block min-h-11 w-full truncate px-1 text-left text-sm text-ink-muted"
+            >
+                {open ? "Done" : details || "+ Add details"}
+            </button>
+        </div>
+    );
 }
 
 export function GoalsEditor({
@@ -42,6 +93,8 @@ export function GoalsEditor({
     const [saveState, setSaveState] = useState<SaveState>("saved");
     const [submitted, setSubmitted] = useState(initiallySubmitted);
     const [submitting, setSubmitting] = useState(false);
+    /** Row whose details are being edited. */
+    const [openId, setOpenId] = useState<string | null>(null);
 
     const latest = useRef(rows);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,6 +143,10 @@ export function GoalsEditor({
 
     function setTitle(index: number, title: string) {
         update(rows.map((r, i) => (i === index ? { ...r, title } : r)));
+    }
+
+    function setDetails(index: number, details: string) {
+        update(rows.map((r, i) => (i === index ? { ...r, details } : r)));
     }
 
     function move(index: number, by: -1 | 1) {
@@ -179,37 +236,48 @@ export function GoalsEditor({
 
             <ol className="flex flex-col gap-2">
                 {rows.map((row, i) => (
-                    <li key={row.id} className="flex items-center gap-1">
-                        <label htmlFor={`goal-${i}`} className="w-7 shrink-0 text-right text-sm font-semibold text-ink-muted">
-                            <span className="sr-only">Goal </span>
-                            {i + 1}
-                        </label>
-                        <input
-                            id={`goal-${i}`}
-                            value={row.title}
-                            onChange={(e) => setTitle(i, e.target.value)}
-                            maxLength={200}
-                            readOnly={!editable}
-                            placeholder={editable ? "A goal for this year" : ""}
-                            enterKeyHint={i < rows.length - 1 ? "next" : "done"}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                    e.preventDefault();
-                                    document.getElementById(`goal-${i + 1}`)?.focus();
-                                }
-                            }}
-                            className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-base placeholder:text-ink-muted read-only:bg-surface-2"
+                    <li key={row.id} className="flex flex-col">
+                        <div className="flex items-center gap-1">
+                            <label htmlFor={`goal-${i}`} className="w-7 shrink-0 text-right text-sm font-semibold text-ink-muted">
+                                <span className="sr-only">Goal </span>
+                                {i + 1}
+                            </label>
+                            <input
+                                id={`goal-${i}`}
+                                value={row.title}
+                                onChange={(e) => setTitle(i, e.target.value)}
+                                maxLength={200}
+                                readOnly={!editable}
+                                placeholder={editable ? "A goal for this year" : ""}
+                                enterKeyHint={i < rows.length - 1 ? "next" : "done"}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        document.getElementById(`goal-${i + 1}`)?.focus();
+                                    }
+                                }}
+                                className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-base placeholder:text-ink-muted read-only:bg-surface-2"
+                            />
+                            {editable && (
+                                <div className="flex shrink-0">
+                                    <IconButton label={`Move goal ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="size-9 min-h-11 text-sm">
+                                        ↑
+                                    </IconButton>
+                                    <IconButton label={`Move goal ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === rows.length - 1} className="size-9 min-h-11 text-sm">
+                                        ↓
+                                    </IconButton>
+                                </div>
+                            )}
+                        </div>
+                        <GoalDetails
+                            number={i + 1}
+                            details={row.details}
+                            hasTitle={Boolean(row.title.trim())}
+                            editable={editable}
+                            open={openId === row.id}
+                            onToggle={() => setOpenId(openId === row.id ? null : row.id)}
+                            onChange={(details) => setDetails(i, details)}
                         />
-                        {editable && (
-                            <div className="flex shrink-0">
-                                <IconButton label={`Move goal ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="size-9 min-h-11 text-sm">
-                                    ↑
-                                </IconButton>
-                                <IconButton label={`Move goal ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === rows.length - 1} className="size-9 min-h-11 text-sm">
-                                    ↓
-                                </IconButton>
-                            </div>
-                        )}
                     </li>
                 ))}
             </ol>
