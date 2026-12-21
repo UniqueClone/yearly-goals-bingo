@@ -5,8 +5,17 @@ Newest first within each section.
 
 ## Open (not yet decided)
 
+- **Launch domain.** The hosted auth config uses `goalsbingo.fun`; the "App name
+  and domain" decision below still says goals-bingo.vercel.app. Confirm which.
 - **Google sign-in.** Not set up yet; magic link only for now. The auth code
   keeps a provider list so Google can be switched on without UI rework.
+- **Check-in timing (Milestone 6).** Suggested: a round stays open for 48 hours
+  from a fixed day and time. The alternative is a surprise prompt with a short
+  window, which is more spontaneous but easier to miss.
+- **Check-in frequency (Milestone 6).** Suggested: one setting per game, chosen
+  by the host, defaulting to fortnightly.
+- **Missed check-ins (Milestone 6).** Suggested: no effect on the board or
+  leaderboard; the hub just shows who has checked in.
 
 ## Decided
 

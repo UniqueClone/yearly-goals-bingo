@@ -17,9 +17,11 @@ phases are still being built.
 | 29 Dec | Review: flag and replace | Review, 29–31 Dec |
 | 31 Dec | Reveal, board, mark done, leaderboard | Reveal on 1 Jan |
 | January | Rest of Milestone 4, then Milestone 5 | Playing |
+| February | Milestone 6: check-ins | Playing, with regular check-ins |
 
 Hosted Supabase, Resend (auth email) and Vercel env vars are in place as of
-21 Dec 2026, so the critical path is now deploying friend goals by 27 Dec, then review by 29 Dec. If dates slip, the
+21 Dec 2026, and friend goals is built and its migrations are live, so the critical path is
+now review by 29 Dec, then reveal and board by 31 Dec. If dates slip, the
 host can force-advance, and each setup phase can shrink to one or two days.
 
 Cut first if short on time: polish on the reveal animation, the confirmation
@@ -60,7 +62,9 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 
 - [x] Friend goals: propose, open voting, vote, live vote counts, and the player picks if there's a tie
 - [x] RLS: target never sees proposals for themselves
-- [ ] Friend goals migrations (both) pushed to the hosted project (before the app is deployed)
+- [x] Friend goals migrations pushed to the hosted project (22 Dec)
+- [ ] Review screen and hub controls (next up, due 29 Dec); `advance_phase` stops at review until then
+- [ ] Players can replace their own placeholder goals during review (placeholders have status `draft`, but so do real goals from players who never submitted); the force-advance dialog already promises this
 - [ ] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
 - [ ] Remaining `advance_phase` exit criteria and force-advance with placeholder goals
 - [ ] pgTAP for each read rule and phase guard, written alongside each RPC
@@ -87,3 +91,20 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [ ] iOS install guide, empty states, friendly errors for every RPC error code
 - [ ] Google sign-in
 - [ ] Playwright run through a full game (admin-generated magic links)
+
+## Milestone 6 — Check-ins (February)
+
+Regular prompts that keep the group posting between completed goals. Each
+round, everyone is asked for a short update and a photo taken on the spot.
+Not in the original spec. Builds on the photo upload and feed (Milestone 4)
+and push and `pg_cron` (Milestone 5). Open questions are in `DECISIONS.md`.
+
+- [ ] Host setting: off, weekly, fortnightly or monthly. Must be changeable during play, because the 2027 game will have left the lobby (where rules lock) before this ships
+- [ ] Tables for check-in rounds and each player's entry (note, photo, optional linked goals), with RLS and pgTAP
+- [ ] Add a time zone to `games` (there isn't one yet); `pg_cron` opens and closes rounds in it, stopping at season end
+- [ ] Check-in screen: in-app camera (`getUserMedia`) with no gallery picker, retake, short note, "which goals did you work on?"
+- [ ] Fallback when camera access is denied or unavailable: post a note without a photo
+- [ ] Photos in a private bucket, reusing the proof photo resize and signed URLs
+- [ ] Push when a round opens, one reminder before it closes, and a notification preference to mute them
+- [ ] Check-ins in the feed with reactions and comments; who has and hasn't checked in on the hub
+- [ ] Test the camera on real phones, including the installed iOS app

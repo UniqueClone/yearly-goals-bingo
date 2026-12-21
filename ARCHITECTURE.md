@@ -263,7 +263,7 @@ Milestone 5.
 | App | `pnpm dev` / `pnpm build && pnpm start` on :3000 | Vercel (goals-bingo.vercel.app) |
 | Supabase | `pnpm db:start` (Docker), Studio :54323, Mailpit :54324 | Shared hosted project, schema `bingo` |
 | Env vars | `.env.local` (see `.env.example`) | Vercel project settings |
-| Schema changes | `supabase migration new`, `pnpm db:reset` | `supabase db push` to the linked project |
+| Schema changes | `supabase migration new`, `pnpm db:reset` | `pnpm exec supabase db push --remote` (without `--remote` it only targets the local stack); push migrations before deploying code that needs them |
 | Email sending | Mailpit (catches everything, :54324) | Resend via custom SMTP in Supabase Auth |
 | Email templates | `supabase/templates/` via `config.jsonc` | Paste into the dashboard (Auth → Emails) |
 
