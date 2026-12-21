@@ -5,11 +5,12 @@ import { AppHeader, Page } from "@/components/app-header";
 import { AdvanceButton } from "@/components/game/advance-button";
 import { InviteCard } from "@/components/game/invite-card";
 import { LiveRefresh } from "@/components/game/live-refresh";
+import { RulesCard } from "@/components/game/rules-card";
 import { currentDeadline, nextAction } from "@/components/game/next-action";
 import { Avatar, Badge, buttonClasses, Card, Stepper } from "@/components/ui";
 import { getGame, requireProfile, type GameSummary } from "@/lib/data";
 import { formatDateTime, relativeDeadline } from "@/lib/format";
-import { ownGoalCount, PHASE_TITLES, phasesFor } from "@/lib/game";
+import { ownGoalCount, PHASE_TITLES, phasesFor, rulesFromGame } from "@/lib/game";
 
 export async function generateMetadata({ params }: PageProps<"/g/[gameId]">): Promise<Metadata> {
     const game = await getGame((await params).gameId);
@@ -17,14 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/g/[gameId]">): Pr
 }
 
 function phaseIntro(game: GameSummary): string {
-    const goals = ownGoalCount({
-        gridSize: game.grid_size,
-        freeSquare: game.free_square,
-        freeSquareRandom: game.free_square_random,
-        friendGoal: game.friend_goal,
-        winCondition: game.win_condition,
-        winTarget: game.win_target,
-    });
+    const goals = ownGoalCount(rulesFromGame(game));
     switch (game.phase) {
         case "lobby":
             return "Share the invite link. Once everyone's in, the host opens goal writing.";
@@ -130,6 +124,8 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                         />
                     </Card>
                 )}
+
+                <RulesCard rules={rulesFromGame(game)} open={game.phase === "lobby"} />
 
                 {(game.phase === "lobby" || game.phase === "writing") && (
                     <InviteCard gameId={game.id} gameName={game.name} code={game.invite_code} isHost={isHost} />

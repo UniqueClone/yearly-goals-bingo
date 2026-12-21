@@ -4,6 +4,7 @@ import {
     DEFAULT_RULES,
     bingoCells,
     centreIndex,
+    describeRules,
     layoutCard,
     nearestLine,
     ownGoalCount,
@@ -12,6 +13,7 @@ import {
     winningLines,
     type GameRules,
     type RandomInt,
+    type RuleSummaryInput,
 } from ".";
 
 function rulesFor(partial: Partial<GameRules>): GameRules {
@@ -141,5 +143,54 @@ describe("rankPlayers", () => {
         expect(ranked.map((p) => [p.playerId, p.rank])).toEqual([
             ["c", 1], ["b", 2], ["d", 3], ["a", 4], ["e", 4], ["f", 6],
         ]);
+    });
+});
+
+describe("describeRules", () => {
+    const base: RuleSummaryInput = {
+        ...DEFAULT_RULES,
+        friendGoalHidden: true,
+        requireConfirmation: false,
+        challengeThreshold: null,
+    };
+    const text = (r: Partial<RuleSummaryInput>) =>
+        Object.fromEntries(describeRules({ ...base, ...r }).map((l) => [l.key, l.text]));
+
+    it("explains the default game", () => {
+        const t = text({});
+        expect(t.card).toBe("You write 23 goals for your 5×5 card.");
+        expect(t.friend).toMatch(/friends write 1 more goal for you\. It stays secret/);
+        expect(t.free).toBe("The centre square is free and counts as done from the start.");
+        expect(t.win).toBe("First to complete a row, column or diagonal of 5 wins.");
+        expect(t.confirm).toMatch(/No one needs to confirm/);
+        expect(t.review).toMatch(/most of the other players vote/);
+    });
+
+    it("leaves out the friend goal and free square when off", () => {
+        const t = text({ friendGoal: false, freeSquare: false });
+        expect(t.card).toBe("You write 25 goals for your 5×5 card.");
+        expect(t.friend).toBeUndefined();
+        expect(t.free).toBeUndefined();
+    });
+
+    it("describes the other rule options", () => {
+        const t = text({
+            freeSquareRandom: true,
+            friendGoalHidden: false,
+            winCondition: "any_n",
+            winTarget: 10,
+            requireConfirmation: true,
+            challengeThreshold: 3,
+        });
+        expect(t.free).toMatch(/^A random square/);
+        expect(t.friend).toMatch(/you'll see it before/);
+        expect(t.win).toBe("First to complete any 10 goals wins.");
+        expect(t.confirm).toMatch(/friend has to confirm/);
+        expect(t.review).toMatch(/if 3 players vote/);
+        expect(text({ challengeThreshold: 1 }).review).toMatch(/if anyone votes/);
+    });
+
+    it("has no centre on even grids", () => {
+        expect(text({ gridSize: 4 }).free).toMatch(/^One of the middle squares/);
     });
 });

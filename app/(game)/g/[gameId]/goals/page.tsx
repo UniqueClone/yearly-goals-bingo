@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppHeader, Page } from "@/components/app-header";
 import { getGame, requireProfile } from "@/lib/data";
-import { ownGoalCount } from "@/lib/game";
+import { ownGoalCount, rulesFromGame } from "@/lib/game";
 import { createClient } from "@/lib/supabase/server";
 import { GoalsEditor } from "./goals-editor";
 
@@ -26,14 +26,7 @@ export default async function WriteGoalsPage({ params }: PageProps<"/g/[gameId]/
     if (error) throw new Error(error.message);
 
     const me = game.players.find((p) => p.user_id === profile.id);
-    const count = ownGoalCount({
-        gridSize: game.grid_size,
-        freeSquare: game.free_square,
-        freeSquareRandom: game.free_square_random,
-        friendGoal: game.friend_goal,
-        winCondition: game.win_condition,
-        winTarget: game.win_target,
-    });
+    const count = ownGoalCount(rulesFromGame(game));
 
     return (
         <>
