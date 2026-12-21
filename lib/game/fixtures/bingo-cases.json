@@ -1,0 +1,15 @@
+[
+  { "name": "5x5 empty card with free centre", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [12], "squaresToBingo": 4, "bingoCells": null },
+  { "name": "5x5 first row", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [0, 1, 2, 3, 4, 12], "squaresToBingo": 0, "bingoCells": [0, 1, 2, 3, 4] },
+  { "name": "5x5 middle column through free square", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [2, 7, 12, 17, 22], "squaresToBingo": 0, "bingoCells": [2, 7, 12, 17, 22] },
+  { "name": "5x5 main diagonal", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [0, 6, 12, 18, 24, 3], "squaresToBingo": 0, "bingoCells": [0, 6, 12, 18, 24] },
+  { "name": "5x5 anti-diagonal", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [4, 8, 12, 16, 20], "squaresToBingo": 0, "bingoCells": [4, 8, 12, 16, 20] },
+  { "name": "5x5 one away on diagonal", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [0, 6, 12, 18], "squaresToBingo": 1, "bingoCells": null },
+  { "name": "5x5 scattered, no line", "rules": { "gridSize": 5, "winCondition": "line", "winTarget": 5 }, "done": [0, 1, 7, 13, 19, 23, 12], "squaresToBingo": 3, "bingoCells": null },
+  { "name": "5x5 any 5 reached", "rules": { "gridSize": 5, "winCondition": "any_n", "winTarget": 5 }, "done": [24, 0, 12, 7, 3], "squaresToBingo": 0, "bingoCells": [0, 3, 7, 12, 24] },
+  { "name": "5x5 any 10, three done", "rules": { "gridSize": 5, "winCondition": "any_n", "winTarget": 10 }, "done": [0, 12, 7], "squaresToBingo": 7, "bingoCells": null },
+  { "name": "4x4 last column", "rules": { "gridSize": 4, "winCondition": "line", "winTarget": 4 }, "done": [3, 7, 11, 15], "squaresToBingo": 0, "bingoCells": [3, 7, 11, 15] },
+  { "name": "4x4 two away", "rules": { "gridSize": 4, "winCondition": "line", "winTarget": 4 }, "done": [10, 5], "squaresToBingo": 2, "bingoCells": null },
+  { "name": "3x3 anti-diagonal", "rules": { "gridSize": 3, "winCondition": "line", "winTarget": 3 }, "done": [2, 4, 6], "squaresToBingo": 0, "bingoCells": [2, 4, 6] },
+  { "name": "3x3 empty without free square", "rules": { "gridSize": 3, "winCondition": "line", "winTarget": 3 }, "done": [], "squaresToBingo": 3, "bingoCells": null }
+]

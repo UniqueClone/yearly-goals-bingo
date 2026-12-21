@@ -27,4 +27,16 @@ Newest first within each section.
 | 2026-12-21 | Locking rules | Rule columns on `games` are guarded by a trigger once `phase <> 'lobby'`, not only inside RPCs. |
 | 2026-12-21 | Timed jobs | `pg_cron` runs deadline reminders and the move to `finished` at `season_ends_at`. |
 | 2026-12-21 | Push batching | A `push_log` table records the last "friend completed" push per game and user, to enforce one per 2 hours. |
+| 2026-12-21 | Replaced goals | Added `replaced` to `goal_status`. `replace_goal` inserts a new row pointing at the old one via `replaced_goal_id`; the old row becomes `replaced` and keeps its history. |
+| 2026-12-21 | `completions.game_id` | Added (not in spec) so RLS and Realtime can filter completions by game. |
+| 2026-12-21 | Function grants | Supabase grants EXECUTE on new functions to `anon`/`authenticated` project-wide. `bingo.grant_api()` revokes everything in `bingo` and grants only the listed client API; each migration that adds RPCs redefines and calls it. |
+| 2026-12-21 | Existing users in the shared project | The `auth.users` trigger only fires for new sign-ups, so RPCs also call `bingo.ensure_profile()`, and the client calls `bingo.me()` after sign-in. |
+| 2026-12-21 | 2027 Host Pass grant | `ensure_profile` grants `host_pass` for 2027 (`external_ref = 'launch-2027'`). Remove before 2028 sales. |
+| 2026-12-21 | Free square on even grids | 4x4 has no centre; "centre" means the lower-right of the middle four (row 2, col 2). |
+| 2026-12-21 | Force-advance | The host can force-advance at any time, not only past a deadline; unfinished players get placeholder goals titled "Goal N (placeholder)". |
+| 2026-12-21 | Minimum players | Leaving the lobby needs at least 2 players. |
+| 2026-12-21 | Leaving a game | Only in `lobby` or `writing`, and never the host. |
+| 2026-12-21 | Errors | RPCs raise SQLSTATE `P0001` with the error code as the message and friendly text in `detail`. Added codes: `not_found`, `invalid_input`, `not_signed_in`. |
+| 2026-12-21 | Cache Components | Turned off. Almost every screen is per-user, and with Cache Components each cookie read needs its own `<Suspense>` boundary. |
+| 2026-12-21 | Local Supabase stack | Standard stack, not the CLI's experimental one; revisit after launch. |
 | 2026-12-21 | Counted goals ("do X N times") | Out of scope for v1, as the spec says. A nullable `target_count` on `goals` can add it later. |
