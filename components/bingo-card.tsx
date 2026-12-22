@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 
 export type CellState = "todo" | "done" | "pending" | "free" | "in-winning-line";
@@ -9,6 +9,8 @@ export interface BingoCell {
     index: number;
     title: string;
     state: CellState;
+    /** Small mark in the corner, such as the friends' goal. */
+    icon?: string;
 }
 
 const stateClasses: Record<CellState, string> = {
@@ -34,18 +36,24 @@ export interface BingoCardProps {
     onSelect?: (index: number) => void;
     /** Cells to outline as the nearest line to bingo. */
     highlight?: number[];
+    /** Squares lying face down. Pass a set (even an empty one) to let squares flip. */
+    faceDown?: ReadonlySet<number>;
+    /** A square to lift off the card for a moment. */
+    spotlight?: number;
+    /** Deal the squares onto the card when it first appears. */
+    deal?: boolean;
     label: string;
     className?: string;
 }
 
 /**
  * The bingo grid. Announced as a grid to screen readers, navigable with the
- * arrow keys (one tab stop), and renders any grid size.
+ * arrow keys (one tab stop), and renders any grid size. Squares can lie face
+ * down and flip over, for the reveal.
  */
-export function BingoCard({ gridSize, cells, onSelect, highlight = [], label, className }: BingoCardProps) {
+export function BingoCard({ gridSize, cells, onSelect, highlight = [], faceDown, spotlight, deal, label, className }: BingoCardProps) {
     const [focus, setFocus] = useState(0);
     const refs = useRef<Array<HTMLDivElement | null>>([]);
-    const highlighted = new Set(highlight);
     const byIndex = new Map(cells.map((c) => [c.index, c]));
 
     function move(to: number) {
@@ -97,6 +105,8 @@ export function BingoCard({ gridSize, cells, onSelect, highlight = [], label, cl
                         const cell = byIndex.get(index);
                         const state = cell?.state ?? "todo";
                         const title = cell?.title ?? "";
+                        const hidden = faceDown?.has(index) ?? false;
+                        const traced = highlight.indexOf(index);
                         return (
                             <div
                                 role="gridcell"
@@ -105,25 +115,62 @@ export function BingoCard({ gridSize, cells, onSelect, highlight = [], label, cl
                                     refs.current[index] = el;
                                 }}
                                 tabIndex={index === focus ? 0 : -1}
-                                aria-label={`Row ${row + 1}, column ${col + 1}: ${title || "empty"}, ${stateLabels[state]}`}
+                                aria-label={`Row ${row + 1}, column ${col + 1}: ${hidden ? "face down" : `${title || "empty"}, ${stateLabels[state]}`}`}
                                 onKeyDown={(e) => onKeyDown(e, index)}
                                 onFocus={() => setFocus(index)}
                                 onClick={onSelect ? () => onSelect(index) : undefined}
+                                style={deal ? { animationDelay: `${(row + col) * 45}ms` } : undefined}
                                 className={cn(
-                                    "relative flex min-h-11 min-w-0 items-center justify-center overflow-hidden rounded-sm border p-1 text-center",
-                                    "text-[clamp(0.5625rem,2.4vw,0.8125rem)] leading-tight transition-colors duration-(--dur-base)",
-                                    stateClasses[state],
-                                    onSelect && "cursor-pointer active:scale-95",
-                                    highlighted.has(index) && state !== "in-winning-line" && "ring-2 ring-accent ring-inset",
+                                    "relative min-w-0 rounded-sm perspective-midrange select-none",
+                                    onSelect && "cursor-pointer transition-transform duration-(--dur-fast) active:scale-90",
+                                    deal && "animate-deal",
+                                    spotlight === index && "z-10 animate-spotlight",
                                 )}
                             >
-                                <span className="line-clamp-3 break-words hyphens-auto" aria-hidden>
-                                    {state === "free" ? title || "Free" : title}
-                                </span>
-                                {(state === "done" || state === "in-winning-line") && (
-                                    <span aria-hidden className="absolute top-0.5 right-1 text-[0.625rem]">
-                                        ✓
-                                    </span>
+                                <div
+                                    className={cn(
+                                        "absolute inset-0 transform-3d",
+                                        faceDown && "transition-transform duration-(--dur-flip) ease-(--ease-flip)",
+                                        hidden && "rotate-y-180",
+                                    )}
+                                >
+                                    <div
+                                        className={cn(
+                                            "absolute inset-0 flex items-center justify-center overflow-hidden rounded-sm border p-1 text-center backface-hidden",
+                                            "text-[clamp(0.5625rem,2.4vw,0.8125rem)] leading-tight transition-colors duration-(--dur-base)",
+                                            stateClasses[state],
+                                        )}
+                                    >
+                                        <span className="line-clamp-4 min-w-0 break-words hyphens-auto" aria-hidden>
+                                            {state === "free" ? title || "Free" : title}
+                                        </span>
+                                        {cell?.icon && (
+                                            <span aria-hidden className="absolute bottom-0 left-0.5 text-[0.625rem]">
+                                                {cell.icon}
+                                            </span>
+                                        )}
+                                        {(state === "done" || state === "in-winning-line") && (
+                                            <span aria-hidden className="absolute top-0.5 right-1 text-[0.625rem]">
+                                                ✓
+                                            </span>
+                                        )}
+                                    </div>
+                                    {faceDown && (
+                                        <div
+                                            aria-hidden
+                                            className="card-back absolute inset-0 flex rotate-y-180 items-center justify-center overflow-hidden rounded-sm text-lg text-primary-ink backface-hidden"
+                                            style={{ "--sheen-delay": `${(row + col) * 90}ms` } as CSSProperties}
+                                        >
+                                            ★
+                                        </div>
+                                    )}
+                                </div>
+                                {traced >= 0 && (
+                                    <span
+                                        aria-hidden
+                                        className="pointer-events-none absolute inset-0 animate-trace rounded-sm ring-3 ring-primary ring-inset"
+                                        style={{ animationDelay: `${traced * 80}ms` }}
+                                    />
                                 )}
                             </div>
                         );

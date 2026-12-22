@@ -1,7 +1,7 @@
 -- Milestone 2, part 2: review. Flags, threshold, replacing, placeholders, exit check.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(42);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -225,14 +225,8 @@ select is_empty($$ select * from bingo.activity_events where actor_id = tests.id
 -- ---------------------------------------------------------------------------
 select is(tests.advance_error(false), '2 player(s) still have goals to replace.',
   'cannot move on while goals need replacing');
-select is(tests.advance_error(true), 'Revealing the boards is not available yet.',
-  'the host can force past that (the reveal itself is Milestone 3)');
 reset role;
-update bingo.goals set is_placeholder = false where game_id = tests.id('game');
-set local role authenticated;
-select is(tests.advance_error(false), 'Revealing the boards is not available yet.',
-  'nothing to force once every goal is settled');
-reset role;
+-- Forcing past it, and the reveal itself, are in reveal.test.sql.
 
 -- ---------------------------------------------------------------------------
 -- Threshold

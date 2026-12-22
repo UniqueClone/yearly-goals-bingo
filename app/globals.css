@@ -36,7 +36,9 @@
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 400ms;
+  --dur-flip: 600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-flip: cubic-bezier(0.3, 1.4, 0.5, 1);
 
   color-scheme: light;
 }
@@ -146,6 +148,10 @@
   --animate-pop: pop var(--dur-base) var(--ease-out);
   --animate-fade-in: fade-in var(--dur-base) var(--ease-out);
   --animate-slide-up: slide-up var(--dur-slow) var(--ease-out);
+  --animate-deal: deal 550ms var(--ease-out) backwards;
+  --animate-trace: trace 450ms var(--ease-out) backwards;
+  --animate-spotlight: spotlight 1100ms var(--ease-out);
+  --animate-rise: rise var(--dur-slow) var(--ease-out);
 }
 
 @keyframes pop {
@@ -160,6 +166,57 @@
 @keyframes slide-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+@keyframes deal {
+  from { opacity: 0; transform: translateY(45vh) rotate(-14deg) scale(0.6); }
+}
+@keyframes trace {
+  from { opacity: 0; transform: scale(1.35); }
+}
+@keyframes spotlight {
+  0%, 100% { transform: scale(1); }
+  35%, 65% { transform: scale(1.4) rotate(-3deg); filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35)); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes sheen {
+  0%, 70% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(230%) skewX(-20deg); }
+}
+@keyframes board-swipe {
+  0% { opacity: 0.4; transform: scale(0.86) rotate(4deg); }
+  50% { opacity: 1; transform: none; }
+  100% { opacity: 0.4; transform: scale(0.86) rotate(-4deg); }
+}
+
+/* The patterned back of a face-down square, with a passing sheen. */
+.card-back {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--primary) 0 6px,
+    color-mix(in oklab, var(--primary) 86%, var(--accent)) 6px 12px
+  );
+}
+.card-back::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  animation: sheen 3.2s linear var(--sheen-delay, 0ms) infinite backwards;
+}
+
+/* Boards tilt and shrink as they are swiped away, where the browser can tie
+   animation to scrolling; elsewhere they simply slide. */
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .board-slide {
+      animation: board-swipe linear both;
+      animation-timeline: view(inline);
+    }
+  }
 }
 
 html {
@@ -182,6 +239,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

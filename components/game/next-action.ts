@@ -33,9 +33,11 @@ export function nextAction(game: GameSummary, userId: string): NextAction {
         case "review":
             return { label: "Review everyone's goals", href: `${hub}/review`, urgent: true };
         case "active":
-            return { label: "Open your board", href: hub, urgent: false };
+            return me?.reveal_seen_at
+                ? { label: "Open the boards", href: `${hub}/board`, urgent: false }
+                : { label: "Reveal your board", href: `${hub}/board`, urgent: true };
         case "finished":
-            return { label: "See the final leaderboard", href: hub, urgent: false };
+            return { label: "See the final boards", href: `${hub}/board`, urgent: false };
     }
 }
 

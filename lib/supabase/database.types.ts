@@ -607,6 +607,9 @@ isOneToOne: false
 "log_event":
 { Args: { "p_actor_id"?: string,"p_game_id": string,"p_payload"?: Json,"p_type": Database["bingo"]['Enums']["activity_type"] }; Returns: undefined
                            },
+"mark_reveal_seen":
+{ Args: { "p_game_id": string }; Returns: undefined
+                           },
 "me":
 { Args: Record<PropertyKey, never>; Returns: {
               "avatar_path": string | null,
@@ -672,6 +675,9 @@ isOneToOne: false
                            },
 "resolve_friend_goals":
 { Args: { "p_break_ties": boolean,"p_game": Omit<Database["bingo"]['Tables']["games"]['Row'], Database["bingo"]['Tables']["games"]['ComputedFields']> }; Returns: number
+                           },
+"reveal_boards":
+{ Args: { "p_game_id": string }; Returns: undefined
                            },
 "review_counts":
 { Args: { "p_game_id": string }; Returns: {

@@ -83,5 +83,10 @@ await shoot("hub-review", `/g/${byName["Review crew"].id}`, alice.cookies);
 await shoot("game-settings", `/g/${byName["Lobby crew"].id}/settings`, alice.cookies);
 await shoot("new-game", "/new", alice.cookies);
 await shoot("offline", "/offline");
+// The last two change data: the first visit to a board is its reveal.
+const playing = byName["Playing crew"].id;
+await shoot("board-reveal", `/g/${playing}/board`, alice.cookies);
+await alice.db.rpc("mark_reveal_seen", { p_game_id: playing });
+for (const scheme of ["light", "dark"]) await shoot("board", `/g/${playing}/board`, alice.cookies, scheme);
 await browser.close();
 console.log(`Saved screenshots to ${out}/`);

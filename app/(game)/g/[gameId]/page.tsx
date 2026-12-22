@@ -42,7 +42,7 @@ function phaseIntro(game: GameSummary): string {
             return `Everyone's goals are visible. Flag any that look too easy: ${needed} ${needed === 1 ? "flag means" : "flags mean"} a goal has to be replaced.`;
         }
         case "active":
-            return "Boards are revealed. Mark goals done as you go!";
+            return "Boards are revealed! Tap a square to read the goal, and swipe to see your friends' boards.";
         case "finished":
             return "The season is over. Here's how everyone did.";
     }
@@ -109,14 +109,12 @@ function advanceControl(game: GameSummary, progress: FriendGoalProgress[], revie
         }
         case "review": {
             const unsettled = review.filter((p) => p.to_replace > 0 || p.friend_goal_missing).length;
-            // The reveal itself is Milestone 3, so there is nothing to press yet.
+            const waiting = `${unsettled} ${unsettled === 1 ? "player still has" : "players still have"} goals to settle.`;
             return {
                 label: "Reveal the boards",
-                ready: false,
-                criteria:
-                    unsettled > 0
-                        ? `${unsettled} ${unsettled === 1 ? "player still has" : "players still have"} goals to settle. The reveal opens in the app soon.`
-                        : "Every goal is settled. The reveal opens in the app soon.",
+                ready: unsettled === 0,
+                criteria: unsettled > 0 ? waiting : "Every goal is settled. Revealing deals everyone's board and can't be undone.",
+                forceWarning: `${waiting} Flagged goals and placeholders go on their boards as they are. This can't be undone.`,
             };
         }
         default:
@@ -215,9 +213,9 @@ export default async function GameHubPage({ params, searchParams }: PageProps<"/
                         </Link>
                     )}
                     {["active", "finished"].includes(game.phase) && (
-                        <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">
-                            This step opens in the app soon. Hang tight!
-                        </p>
+                        <Link href={action.href} className={buttonClasses({ block: true, size: "lg" })}>
+                            {action.label}
+                        </Link>
                     )}
                 </Card>
 

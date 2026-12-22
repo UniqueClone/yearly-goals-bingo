@@ -109,7 +109,7 @@ const { data: me } = await dave.db.rpc("me");
 check("me() returns the profile", me?.display_name === "Dave", JSON.stringify(me));
 
 const { data: games } = await dave.db.from("games").select("id, name, phase, invite_code").order("name");
-check("dave sees his 5 seeded games", games?.length === 5, JSON.stringify(games));
+check("dave sees his 6 seeded games", games?.length === 6, JSON.stringify(games));
 const writing = games.find((g) => g.name === "Writing crew");
 
 const { data: daveGoals } = await dave.db.from("goals").select("id").eq("game_id", writing.id);
@@ -170,6 +170,25 @@ check("review page shows the flag and the new goal", review.html.includes("Dave:
 check("review page lists dave's 13 remaining placeholders", review.html.includes("Your goals to replace (13)"), review.html.match(/to replace \(\d+\)/)?.[0]);
 const reviewHub = await page(`/g/${reviewGame.id}`, dave.cookie);
 check("hub links to what dave has left", reviewHub.html.includes("Replace 13 of your goals"), reviewHub.html.match(/Replace \d+ of your goals/)?.[0]);
+
+// --- Reveal -----------------------------------------------------------------
+const alice = await signIn("alice@example.test");
+const reviewHubHost = await page(`/g/${reviewGame.id}`, alice.cookie);
+check("host can force the reveal from the hub", reviewHubHost.html.includes("Reveal the boards anyway"));
+const reveal = await alice.db.rpc("advance_phase", { p_game_id: reviewGame.id, p_force: true });
+check("advance_phase reveals the boards over the API", reveal.data === "active", JSON.stringify(reveal.error));
+const { data: cells } = await dave.db.from("board_cells").select("player_id, is_free").eq("game_id", reviewGame.id);
+check("dave can read all 6 boards", cells?.length === 150 && cells.filter((c) => c.is_free).length === 6, String(cells?.length));
+const activeHub = await page(`/g/${reviewGame.id}`, dave.cookie);
+check("hub renders once the game is in play", activeHub.status === 200 && activeHub.html.includes("Reveal your board"), String(activeHub.status));
+const firstLook = await page(`/g/${reviewGame.id}/board`, dave.cookie);
+check("board page starts with the reveal", firstLook.html.includes("Your board is ready"), String(firstLook.status));
+const seen = await dave.db.rpc("mark_reveal_seen", { p_game_id: reviewGame.id });
+check("mark_reveal_seen over the API", !seen.error, JSON.stringify(seen.error));
+const boardPage = await page(`/g/${reviewGame.id}/board`, dave.cookie);
+check("then shows every board", boardPage.html.includes("Replay the reveal") && boardPage.html.includes("Alice&#x27;s board"), String(boardPage.status));
+const early = await page(`/g/${votingGame.id}/board`, dave.cookie);
+check("no board page before the reveal", early.status === 307 && early.location?.endsWith(`/g/${votingGame.id}`), `${early.status} ${early.location}`);
 
 // --- A new player joins by invite ------------------------------------------
 const lobby = games.find((g) => g.name === "Lobby crew");

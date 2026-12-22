@@ -20,8 +20,8 @@ phases are still being built.
 | February | Milestone 6: check-ins | Playing, with regular check-ins |
 
 Hosted Supabase, Resend (auth email) and Vercel env vars are in place as of
-21 Dec 2026, and friend goals is built and its migrations are live. Review is built but not
-yet pushed or deployed (due 29 Dec), so the critical path is now reveal and board by 31 Dec. If dates slip, the
+21 Dec 2026, and friend goals is built and its migrations are live. Review is built
+and its migration is live too, so the critical path is now reveal and board by 31 Dec. If dates slip, the
 host can force-advance, and each setup phase can shrink to one or two days.
 
 Cut first if short on time: polish on the reveal animation, the confirmation
@@ -68,14 +68,15 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 - [x] Review: `flag_goal`, `unflag_goal`, `replace_goal`, threshold (majority or fixed)
 - [x] `advance_phase` checks that nothing needs replacing before leaving review; the host can force past it
 - [x] pgTAP for each read rule and phase guard, written alongside each RPC
-- [ ] Review migration (`20261222100000_bingo_review.sql`) pushed to the hosted project, before the app is deployed
+- [x] Review migration pushed to the hosted project (22 Dec)
 
 ## Milestone 3 — Reveal and board (31 Dec)
 
-- [ ] Finish review → active: `advance_phase` runs the exit check, then stops with "not available yet" until it can call `reveal_boards()`; enable the hub's Reveal button, with forcing
-- [ ] `reveal_boards()`: shuffle with `gen_random_bytes`, free square per settings, idempotent
-- [ ] Reveal animation (plays once per player), my board, others' boards
-- [ ] Layout and line tests for 3x3, 4x4 and 5x5
+- [x] Finish review → active: `advance_phase` runs the exit check, then calls `reveal_boards()`; the hub's Reveal button works, with forcing
+- [x] `reveal_boards()`: shuffle with `gen_random_bytes`, free square per settings, idempotent
+- [x] Autosave fix and reveal migrations pushed to the hosted project (22 Dec)
+- [x] Reveal animation (plays once per player, with a replay), my board, others' boards
+- [x] Layout and line tests for 3x3, 4x4 and 5x5
 
 ## Milestone 4 — Play (minimum by 31 Dec, rest in January)
 
@@ -97,16 +98,25 @@ flow (off by default anyway), Playwright, and the iOS install guide.
 ## Milestone 6 — Check-ins (February)
 
 Regular prompts that keep the group posting between completed goals. Each
-round, everyone is asked for a short update and a photo taken on the spot.
+round, everyone is asked to upload a photo or video, with an optional note.
+Games can turn check-ins off.
 Not in the original spec. Builds on the photo upload and feed (Milestone 4)
-and push and `pg_cron` (Milestone 5). Open questions are in `DECISIONS.md`.
+and push and `pg_cron` (Milestone 5). Timing, frequency
+and the penalty for missing one are settled in `DECISIONS.md`.
 
-- [ ] Host setting: off, weekly, fortnightly or monthly. Must be changeable during play, because the 2027 game will have left the lobby (where rules lock) before this ships
-- [ ] Tables for check-in rounds and each player's entry (note, photo, optional linked goals), with RLS and pgTAP
-- [ ] Add a time zone to `games` (there isn't one yet); `pg_cron` opens and closes rounds in it, stopping at season end
-- [ ] Check-in screen: in-app camera (`getUserMedia`) with no gallery picker, retake, short note, "which goals did you work on?"
-- [ ] Fallback when camera access is denied or unavailable: post a note without a photo
-- [ ] Photos in a private bucket, reusing the proof photo resize and signed URLs
-- [ ] Push when a round opens, one reminder before it closes, and a notification preference to mute them
+- [ ] Host setting: off, weekly, fortnightly (default) or monthly. When off: no new rounds, emails, penalty or 20% rule, and no check-in prompts. Must be changeable during play, because the 2027 game will have left the lobby (where rules lock) before this ships
+- [ ] Switching off and on: keep all rounds, entries, media and missed counts, and restore penalties and the 20% rule when back on; rounds skipped while off never count. pgTAP for off → on giving the same standings
+- [ ] Feed post whenever the host changes the check-in setting (new activity event type), saying who changed it and from what to what
+- [ ] Tables for check-in rounds and each player's entry (photo or video, required; optional note and linked goals), with RLS and pgTAP
+- [ ] Add a time zone to `games` (there isn't one yet); `pg_cron` opens each round at a fixed day and time and closes it 48 hours later, stopping at season end
+- [ ] Check-in screen: upload a photo or video (the phone's own picker offers camera or library), preview, replace, optional note, "which goals did you work on?"
+- [ ] Video: length and file size caps, upload progress and retry, playback in the feed; check the caps against the hosted Supabase plan's storage and upload limits
+- [ ] Private bucket for check-in media with signed URLs, reusing the proof photo resize for photos
+- [ ] Email everyone when a round opens, with a link to the check-in screen: Edge Function calling Resend (so far only used for auth email), sent once per player per round
+- [ ] Push reminder before a round closes, only to players who haven't checked in; notification preferences to mute the email and the push
+- [ ] Leaderboard: take 0.5 off the goals-completed score per missed round once it closes, in `leaderboard()` and `lib/game/ranking.ts`, with tests; show the missed count so the score makes sense
+- [ ] Winning: players who miss 20% or more of the season's rounds rank below everyone eligible, in `leaderboard()` and `lib/game/ranking.ts`, with tests (including exactly 20%, and a frequency change mid-season)
+- [ ] Show each player how many more check-ins they can miss, and mark who can no longer win on the leaderboard
+- [ ] Update the rules text on the hub (`lib/game/summary.ts` says the first to bingo wins) and treat the first bingo as a provisional win until season end, since later misses can still rule that player out
 - [ ] Check-ins in the feed with reactions and comments; who has and hasn't checked in on the hub
-- [ ] Test the camera on real phones, including the installed iOS app
+- [ ] Test photo and video uploads on real phones, including the installed iOS app

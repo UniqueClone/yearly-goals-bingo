@@ -47,12 +47,12 @@ declare
   v_code text;
   v_name text;
   v_players text[] := array['alice', 'bob', 'carol', 'dave', 'erin', 'frank'];
-  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew', 'Voting crew', 'Review crew'];
+  v_titles text[] := array['Lobby crew', 'Writing crew', 'Friend goals crew', 'Voting crew', 'Review crew', 'Playing crew'];
   v_target text;
   v_goal uuid;
   i int;
 begin
-  for i in 1..5 loop
+  for i in 1..6 loop
     perform seed.as_user('alice');
     set local role authenticated;
     v_game := bingo.create_game(v_titles[i], 2027,
@@ -134,6 +134,13 @@ begin
       perform seed.as_user('carol');
       set local role authenticated;
       perform bingo.flag_goal(v_goal);
+      reset role;
+    end if;
+
+    if i >= 6 then
+      perform seed.as_user('alice');
+      set local role authenticated;
+      perform bingo.advance_phase(v_game, true);     -- review -> active (forced)
       reset role;
     end if;
   end loop;

@@ -9,18 +9,19 @@ Newest first within each section.
   and domain" decision below still says goals-bingo.vercel.app. Confirm which.
 - **Google sign-in.** Not set up yet; magic link only for now. The auth code
   keeps a provider list so Google can be switched on without UI rework.
-- **Check-in timing (Milestone 6).** Suggested: a round stays open for 48 hours
-  from a fixed day and time. The alternative is a surprise prompt with a short
-  window, which is more spontaneous but easier to miss.
-- **Check-in frequency (Milestone 6).** Suggested: one setting per game, chosen
-  by the host, defaulting to fortnightly.
-- **Missed check-ins (Milestone 6).** Suggested: no effect on the board or
-  leaderboard; the hub just shows who has checked in.
 
 ## Decided
 
 | Date | Topic | Decision |
 | --- | --- | --- |
+| 2026-12-21 | What counts as a check-in | An uploaded photo or video, taken now or picked from the phone's library. A note is optional and doesn't count on its own. |
+| 2026-12-22 | Turning check-ins off | The host can turn them off for a game and back on later. While off there are no new rounds or emails, and the 0.5 penalty and 20% rule are paused. Nothing is deleted: past check-ins stay in the feed, and penalties apply again when check-ins are turned back on. Rounds skipped while off, and any round still open when they're turned off, don't count as missed or towards the season total. Every change to the setting is posted in the feed. |
+| 2026-12-21 | Check-ins needed to win | A player who misses 20% or more of the season's check-in rounds can't win. Counted against all rounds scheduled for the season, not just those so far, so one early miss doesn't rule anyone out. They keep playing and can still get bingo, but rank below every eligible player. The win is provisional until season end, because later misses can still rule out whoever got bingo first. If nobody is eligible, there is no winner. |
+| 2026-12-21 | Check-in timing | Each round opens at a fixed day and time and stays open for 48 hours. Everyone in the game gets an email when it opens, sent through Resend. |
+| 2026-12-21 | Check-in frequency | One setting per game, chosen by the host, defaulting to fortnightly. |
+| 2026-12-21 | Missed check-ins | Each missed round takes 0.5 off the player's goals-completed score on the leaderboard (`completed - 0.5 * missed`, which can go below zero). Bingo time and squares to bingo still rank first, so the penalty only separates players level on both; the 20% rule above is what stops someone winning without checking in. |
+| 2026-12-22 | Watching the reveal | Each player turns over their own squares, one at a time or all at once, with the friends' goal last. It counts as seen (`game_players.reveal_seen_at`) once every square is up, so leaving halfway plays it again. |
+| 2026-12-22 | Goal status at the reveal | Every goal on a board becomes `final`, including flagged ones and placeholders the host forced past. `is_placeholder` still marks goals nobody wrote. |
 | 2026-12-22 | Flagging friend goals | Not allowed: the group already chose them, and the owner may not be able to see them. |
 | 2026-12-22 | Missing friend goals | Anyone except the player it's for can write one during review; the first one written is used. The activity event has no actor, so the author isn't given away. |
 | 2026-12-22 | Placeholders | Marked by `goals.is_placeholder`, because real goals from players who never submitted are also `draft`. They count as needing replacement and can't be flagged. |

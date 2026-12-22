@@ -147,11 +147,13 @@ stateDiagram-v2
     finished --> [*]
 ```
 
-Built so far: lobby → writing → friend_goals → review. `friend_goals` has up
+Built so far: everything up to active. `friend_goals` has up
 to three steps: suggesting, voting (`games.friend_voting_opened_at`) and, if
-there are ties, picking (`games.friend_voting_closed_at`). Later transitions are
-added by the Milestone 3–4 migrations. Leaving review checks that no goal needs
-replacing, then stops until the reveal exists.
+there are ties, picking (`games.friend_voting_closed_at`). Leaving review
+checks that no goal needs replacing, then `reveal_boards()` deals every board
+(the same algorithm as `layoutCard()`), marks the goals `final` and sets
+`games.revealed_at`, all in one transaction. active → finished comes with
+Milestone 5.
 
 In review, `flag_goal()` counts flags against `flags_to_replace()` and moves the
 goal between `submitted` and `needs_replacement`. `replace_goal()` keeps a flagged
@@ -244,6 +246,10 @@ SQL `check_bingo` will be tested against the same cases in Milestone 4.
   components in `components/ui` and classes like `bg-surface`,
   `text-ink-muted` or `rounded-lg`, never raw colours. Tap targets are at
   least 44 px; motion respects `prefers-reduced-motion`.
+- **Boards:** `/g/[id]/board` shows the reveal until `reveal_seen_at` is set, then
+  everyone's boards in a scroll-snap carousel. `buildBoard()` in `lib/game`
+  works out square states on the server. Animations are CSS (plus a canvas for
+  confetti), with no animation library.
 - **PWA:** `app/manifest.ts`, PNG icons in `public/icons/`, and
   `public/sw.js`: network-first pages with an `/offline` fallback, and
   cache-first for hashed `/_next/static` assets. No offline writes.
@@ -300,7 +306,7 @@ interaction; build it only from `components/ui`.
 
 ## Not built yet
 
-The reveal and board (Milestone 3), completions, confirmations, leaderboard and feed
+Completions, confirmations, leaderboard and feed
 (Milestone 4), and push notifications, the iOS install guide, Google sign-in
 and the Playwright game run (Milestone 5). The tables for all of these
 already exist.
