@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type CellState = "todo" | "done" | "pending" | "free" | "in-winning-line";
@@ -141,9 +141,7 @@ export function BingoCard({ gridSize, cells, onSelect, highlight = [], faceDown,
                                             stateClasses[state],
                                         )}
                                     >
-                                        <span className="line-clamp-4 min-w-0 break-words hyphens-auto" aria-hidden>
-                                            {state === "free" ? title || "Free" : title}
-                                        </span>
+                                        <FitText>{state === "free" ? title || "Free" : title}</FitText>
                                         {cell?.icon && (
                                             <span aria-hidden className="absolute bottom-0 left-0.5 text-[0.625rem]">
                                                 {cell.icon}
@@ -178,5 +176,46 @@ export function BingoCard({ gridSize, cells, onSelect, highlight = [], faceDown,
                 </div>
             ))}
         </div>
+    );
+}
+
+/** The smallest size a square's text shrinks to before a word may break. */
+const MIN_FONT_PX = 7;
+
+/**
+ * A square's title. Shrinks the text until every word fits on its line, so a
+ * long word like "Christmas" sizes down instead of breaking mid-word. Only a
+ * word too long even at the smallest size is allowed to break.
+ */
+function FitText({ children }: { children: ReactNode }) {
+    const ref = useRef<HTMLSpanElement>(null);
+
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+
+        function fit() {
+            if (!el) return;
+            el.style.fontSize = "";
+            el.style.overflowWrap = "";
+            let size = parseFloat(getComputedStyle(el).fontSize);
+            const overflows = () => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+            while (overflows() && size > MIN_FONT_PX) {
+                size = Math.max(MIN_FONT_PX, size - 0.5);
+                el.style.fontSize = `${size}px`;
+            }
+            if (overflows()) el.style.overflowWrap = "anywhere";
+        }
+
+        fit();
+        const observer = new ResizeObserver(fit);
+        if (el.parentElement) observer.observe(el.parentElement);
+        return () => observer.disconnect();
+    }, [children]);
+
+    return (
+        <span ref={ref} className="line-clamp-4 min-w-0" aria-hidden>
+            {children}
+        </span>
     );
 }
